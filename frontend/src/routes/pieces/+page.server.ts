@@ -16,6 +16,7 @@ export const load: PageServerLoad = async ({ fetch, locals }) => {
       if (n > 0) uses.set(part, (uses.get(part) ?? 0) + 1);
   const pieces = PIECES.map((info) => ({
     slug: infoSlug(info),
+    parts: info.parts,
     name: pieceTitle(info, locals.lang),
     // People search for the name on the box as well as for ours.
     words: [

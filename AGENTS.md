@@ -57,12 +57,13 @@ Rust proposes layouts. The browser worker checks candidates and sends passing tr
 - Committed and pushed; PR open if the branch needs one.
 
 ## Rules
+- Finish SvelteKit sync and builds before Chrome tests against Vite. Reloads interrupt browser checks. 2026-12-28
 - Compare decoded generator parameters and the selected slot. Reopening a link can reorder JSON keys. 2026-12-28
 - Check ports 5173 and 18080 before starting another dev stack. Duplicate processes block Vite and the API. 2026-12-27
 - Join Rust cannon release routes before Rapier playback. Otherwise the loaded marble launches twice. 2026-12-27
 
 ## Next
-- P1 — Support custom pieces in the catalogue and collection. A low-filament tower eight units high is one rigid part. Check fit at a single support location before counting a substitution.
+- P1 — Add STL print packs for missing pieces. Include quantities and flag pieces with no printable model or required hardware.
 - P2 — Compare estimated physics settings with measured runs on the physical set.
 - P3 — confirm: define ## Done (merge? deploy command?)
 <!-- lean-and-mean: review -->

@@ -254,6 +254,9 @@
   </section>
   <section class="corrections">
     <h2>{m.build.corrections}</h2>
+    <a href={localPath('/pieces', lang)}>
+      {de ? 'Katalog und eigene Teile' : 'Browse pieces & custom designs'} →
+    </a>
     <p>{m.build.correctionsText}</p>
     {#each Object.entries(inv.corrections) as [part, n] (part)}
       <div class="correction">

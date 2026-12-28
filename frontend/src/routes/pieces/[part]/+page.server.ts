@@ -30,6 +30,7 @@ export const load: PageServerLoad = async ({ fetch, params, locals }) => {
   return {
     name,
     part,
+    parts: info.parts,
     text,
     unknown: !!info.unknown,
     variants: info.variants.map((v, i) => ({

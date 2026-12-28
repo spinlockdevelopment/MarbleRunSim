@@ -13,6 +13,7 @@ pub struct IndexedCourse {
     pub code: String,
     pub title: String,
     pub bom: BillOfMaterials,
+    pub stack_columns: Vec<i32>,
     /// Pieces in the course, for sorting and display.
     pub pieces: i32,
     /// Pieces this version has no part for. They are not in `bom`, so an
@@ -40,7 +41,8 @@ impl CourseIndex {
             return false;
         }
         let title = course.course.meta_data().title.trim().to_string();
-        let app_bom = AppBillOfMaterials::from(course.course);
+        let mut app_bom = AppBillOfMaterials::from(course.course);
+        let stack_columns = std::mem::take(&mut app_bom.stack_columns);
         let unknown = app_bom.unknown_tiles();
         let Ok(bom) = BillOfMaterials::try_from(app_bom) else {
             return false;
@@ -50,6 +52,7 @@ impl CourseIndex {
             code: code.to_string(),
             title,
             bom,
+            stack_columns,
             pieces: pieces + unknown,
             unknown,
         });

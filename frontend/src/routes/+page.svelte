@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { officialParts } from '$lib/custom';
   import { jsonLdScript } from '$lib/jsonld';
   import { SITE_NAME, PUBLISHER } from '$lib/seo';
   import { page } from '$app/state';
@@ -22,11 +23,13 @@
   let selected = $state(false);
   const course = $derived(selected && recent ? recent.scene : manual(track));
   let size = $state<Size>('small');
+  let canGenerate = $state(false);
   let count = $state(0);
   let overlap = $state(false);
   let canStack = $state(false);
   onMount(async () => {
     const stock = totalParts(loadInventory(), data.contents ?? {});
+    canGenerate = Object.values(officialParts(stock)).some((n) => n > 0);
     count = Object.values(stock).reduce((a, b) => a + b, 0);
     canStack = stock.LargeClearLayer >= 2 && stock.BaseLayer >= 4;
     let code;
@@ -121,7 +124,7 @@
         </a>
       {/if}
     </section>
-    {#if data.generatorEnabled && count}
+    {#if data.generatorEnabled && canGenerate}
       <section>
         <h2>{de ? 'Bahn erstellen' : 'Generate a run'}</h2>
         <label>

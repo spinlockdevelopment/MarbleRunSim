@@ -5,6 +5,17 @@
   let { data } = $props();
   const lang = $derived(page.data.lang);
   const m = $derived(t(lang));
+  import AddPiece from '$lib/components/AddPiece.svelte';
+  import { partLabel, type Parts } from '$lib/inventory';
+  import { DEFAULT_TOWER, parseCustom } from '$lib/custom';
+  let picker: AddPiece;
+  let have = $state<Parts>();
+  const de = $derived(lang === 'de');
+  const custom = $derived(
+    [...new Set([DEFAULT_TOWER, ...Object.keys(have ?? {}).filter((k) => parseCustom(k))])].filter(
+      (k) => partLabel(k, lang).toLowerCase().includes(filter.trim().toLowerCase())
+    )
+  );
   let filter = $state('');
   const shown = $derived.by(() => {
     const q = filter.trim().toLowerCase();
@@ -17,15 +28,51 @@
   });
 </script>
 
+<AddPiece bind:this={picker} bind:have />
+{#snippet add(label: string, parts: string[])}
+  <button
+    class="add"
+    type="button"
+    aria-label={(de ? 'Hinzufügen: ' : 'Add ') + label}
+    onclick={() => picker.open(label, parts)}
+  >
+    <span>
+      {de ? 'Bestand' : 'Owned'}
+      {have ? parts.reduce((n, id) => n + (have?.[id] ?? 0), 0) : '–'}
+    </span><strong>+ {de ? 'Hinzufügen' : 'Add'}</strong>
+  </button>
+{/snippet}
 <header class="head">
   <h1 class="page-title">{m.pieces.title}</h1>
-  <p class="page-lead">{m.pieces.lead(data.total)}</p>
+  <p class="page-lead">
+    {de
+      ? 'Wähle ein Teil und prüfe vor dem Hinzufügen, welche Bahnen du damit bauen kannst.'
+      : 'Choose Add to see which courses a piece unlocks before saving it.'}
+  </p>
   <label class="search">
     <span class="sr-only">{m.pieces.find}</span>
     <input type="search" placeholder={m.pieces.placeholder} bind:value={filter} />
   </label>
 </header>
 
+<section class="custom">
+  <div class="heading">
+    <h2>{de ? 'Eigene Teile' : 'Custom pieces'}</h2>
+    <button
+      type="button"
+      class="pill"
+      onclick={() => picker.open(de ? 'Eigenes Teil' : 'Custom piece', [])}
+    >
+      + {de ? 'Eigenes Teil' : 'New custom piece'}
+    </button>
+  </div>
+  {#each custom as id (id)}
+    <div class="custom-row">
+      <strong>{partLabel(id, lang)}</strong>
+      {@render add(partLabel(id, lang), [id])}
+    </div>
+  {/each}
+</section>
 {#each shown as g (g.group)}
   <section class="group">
     <h2>{m.pieces.groups[g.group]}</h2>
@@ -48,15 +95,62 @@
             <span class="name">{p.name}</span>
             {#if p.courses}<span class="n">{m.common.courses(p.courses)}</span>{/if}
           </a>
+          {@render add(p.name, p.parts)}
         </li>
       {/each}
     </ul>
   </section>
 {:else}
-  <p class="empty">{m.pieces.none(filter)}</p>
+  {#if !custom.length}<p class="empty">{m.pieces.none(filter)}</p>{/if}
 {/each}
 
 <style>
+  .custom {
+    margin-top: 1.75rem;
+    padding: 1rem;
+    background: white;
+    border-top: 2px solid var(--color-rule);
+  }
+  .custom-row,
+  .heading,
+  .add {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+  }
+  .custom-row {
+    margin-top: 0.75rem;
+    border-top: 1px solid var(--color-line);
+    padding-top: 0.65rem;
+    overflow-wrap: anywhere;
+  }
+  .register li {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.65rem;
+    min-width: 0;
+  }
+  .add {
+    border: 1px solid var(--color-line);
+    font-size: 0.9rem;
+    cursor: pointer;
+    min-height: 44px;
+    background: white;
+    padding: 0.45rem 0.65rem;
+  }
+  .add:hover {
+    border-color: var(--color-accent);
+  }
+  .add strong {
+    color: var(--color-accent-strong);
+  }
+  .custom-row .add {
+    min-width: 10rem;
+  }
+
   .search input {
     width: 100%;
     max-width: 32rem;

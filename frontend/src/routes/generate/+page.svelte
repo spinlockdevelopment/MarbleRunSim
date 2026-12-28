@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { officialParts } from '$lib/custom';
   import { goto, replaceState } from '$app/navigation';
   import { saveBlob } from '$lib/download';
   import { page } from '$app/state';
@@ -39,8 +40,6 @@
   let result = $state<GenerateResult | null>(null);
   let failure = $state<GenerateFailure | null>(null);
 
-  const boxes = $derived(inv ? Object.values(inv.sets).reduce((a, b) => a + b, 0) : 0);
-  const hasInventory = $derived(!!inv && (boxes > 0 || Object.keys(inv.corrections).length > 0));
   const current = $derived(result?.courses[chosen] ?? null);
   const view = $derived<SceneResponse | null>(
     current
@@ -67,7 +66,8 @@
   const de = $derived(lang === 'de');
   import { physicsKinds } from '$lib/scene/replay';
   import { generateVerified } from '$lib/generate-verified';
-  const have = $derived(inv ? totalParts(inv, data.setContents) : {});
+  const have = $derived(inv ? officialParts(totalParts(inv, data.setContents)) : {});
+  const hasInventory = $derived(Object.values(have).some((n) => n > 0));
   const canStack = $derived(have.LargeClearLayer >= 2 && have.BaseLayer >= 4);
   // Owned pieces first, each group alphabetical. Without counted boxes
   // nothing is owned, so the list shows everything.
@@ -228,7 +228,14 @@
         {m.generate.noscript} <a href={localPath('/build', page.data.lang)}>{m.nav.build}</a>
       </p>
     </noscript>
-    {#if inv && !hasInventory}
+    {#if inv && Object.keys(inv.corrections).some((id) => id.startsWith('Custom_'))}
+      <p class="notice">
+        {de
+          ? 'Eigene Teile werden bei gespeicherten Bahnen berücksichtigt. Der Generator verwendet nur Originalteile.'
+          : 'Custom pieces count toward saved courses. The generator uses official parts only.'}
+      </p>
+    {/if}
+    {#if inv && !hasInventory && !Object.keys(inv.corrections).length}
       <p class="notice">
         {m.generate.noBoxes} <a href={localPath('/build', page.data.lang)}>{m.generate.addBoxes}</a>
         {m.generate.thenBack}

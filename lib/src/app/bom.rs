@@ -26,6 +26,9 @@ const LIGHT_DISTANCE_IN_STACKERS: i32 = 8;
 /// just placed in a different configuration.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct BillOfMaterials {
+    /// Full stackers in each ordinary support, kept separate for rigid replacements.
+    #[serde(skip)]
+    pub(crate) stack_columns: Vec<i32>,
     pub layers: HashMap<LayerKind, i32>,
     pub tiles: HashMap<TileKind, i32>,
     pub rails: HashMap<RailKind, i32>,
@@ -113,6 +116,7 @@ impl From<&Course> for BillOfMaterials {
     fn from(value: &Course) -> Self {
         let context = walk(value);
         BillOfMaterials {
+            stack_columns: context.stack_columns,
             layers: context.layers,
             tiles: context.tiles,
             rails: context.rails,
@@ -171,6 +175,7 @@ impl RetainerHeight {
 
 #[derive(Default)]
 pub(crate) struct CountContext {
+    stack_columns: Vec<i32>,
     pub(crate) retainer_positions: HashMap<i32, HexVector>,
 
     /// A 'retainer' is anything that can "hold" or "retain" other tiles or items.
@@ -263,7 +268,11 @@ impl CountContext {
             self.add_tile(TileKind::StackerSmall, 1);
             small_stacker -= 1;
         }
-        self.add_tile(TileKind::Stacker, small_stacker / 2);
+        let full = small_stacker / 2;
+        if full >= 2 {
+            self.stack_columns.push(full);
+        }
+        self.add_tile(TileKind::Stacker, full);
     }
 
     /// Add the stackers of a column that rises from a light base. The pieces
@@ -788,6 +797,16 @@ pub(crate) fn wall_side_direction(direction: &Direction, wall_side: &WallSide) -
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rigid_supports_keep_columns_separate_and_exclude_lit_stacks() {
+        let mut context = CountContext::default();
+        context.add_stackers(17);
+        context.add_stackers(8);
+        context.add_light_stackers(16);
+        assert_eq!(context.stack_columns, [8, 4]);
+        assert_eq!(context.tiles[&TileKind::StackerSmall], 1);
+    }
 
     /// A piece from a newer app keeps the parts list readable and counted
     /// apart.

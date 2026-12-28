@@ -68,6 +68,11 @@
       <a href={localPath('/build', page.data.lang)}>{m.can.help}</a>
     </p>
   {/if}
+  {#if state.kind === 'checked'}
+    {#each Object.entries(state.check.custom) as [part, n] (part)}
+      <p>{lang === 'de' ? 'Mit' : 'Using'} {n} × {partLabel(part, lang)}</p>
+    {/each}
+  {/if}
 </div>
 
 <style>

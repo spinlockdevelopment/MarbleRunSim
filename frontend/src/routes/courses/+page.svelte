@@ -371,6 +371,11 @@
               {#if c.power}<span class="mark tag">Power</span>{/if}
               {#if c.skytrax}<span class="mark tag">SkyTrax</span>{/if}
             </p>
+            {#if check}
+              {#each Object.entries(check.custom) as [part, n] (part)}
+                <p class="meta">{lang === 'de' ? 'Mit' : 'Using'} {n} × {partLabel(part, lang)}</p>
+              {/each}
+            {/if}
             {#if check && check.missingTotal > 0}
               <details class="shortage" class:near={check.missingTotal <= ALMOST}>
                 <summary>{m.courses.short(check.missingTotal)}</summary>

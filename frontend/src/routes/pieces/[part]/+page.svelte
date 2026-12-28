@@ -1,17 +1,13 @@
 <script lang="ts">
   import { page } from '$app/state';
   import CourseView from '$lib/components/CourseView.svelte';
-  import {
-    checkCourse,
-    loadInventory,
-    totalParts,
-    type CourseIndex,
-    type Parts
-  } from '$lib/inventory';
+  import { checkCourse, type CourseIndex, type Parts } from '$lib/inventory';
   import { coursesWithPart } from '$lib/pieces';
   import { localPath } from '$lib/i18n/links';
   import { t } from '$lib/i18n/messages';
 
+  import AddPiece from '$lib/components/AddPiece.svelte';
+  let picker: AddPiece;
   let { data } = $props();
   const lang = $derived(page.data.lang);
   const m = $derived(t(lang));
@@ -22,54 +18,34 @@
   let allBoxes = $state(false);
   const boxes = $derived(allBoxes ? data.boxes : data.boxes.slice(0, FEW_BOXES));
 
-  /** How many the visitor owns, or null without counted boxes. */
-  let owned = $state<number | null>(null);
-  let buildable = $state<{ code: string; title: string; pieces: number; times: number }[]>([]);
-
-  // Runs again when the visitor goes from one piece to another.
+  let have = $state<Parts>();
+  let index = $state<CourseIndex>();
+  const owned = $derived(have ? (have[data.part] ?? 0) : null);
   $effect(() => {
-    const part = data.part;
+    void data.part;
     chosen = 0;
     allBoxes = false;
-    owned = null;
-    buildable = [];
-    const inv = loadInventory();
-    if (Object.keys(inv.sets).length === 0 && Object.keys(inv.corrections).length === 0) return;
-    let current = true;
-    Promise.all([
-      fetch('/api/set/list').then((r) => r.json() as Promise<Record<string, { content: Parts }>>),
-      fetch('/api/courses/index').then((r) => r.json() as Promise<CourseIndex>)
-    ])
-      .then(([sets, index]) => {
-        if (!current) return;
-        const contents = Object.fromEntries(Object.entries(sets).map(([id, s]) => [id, s.content]));
-        const have = totalParts(inv, contents);
-        owned = have[part] ?? 0;
-        buildable = coursesWithPart(index.courses, part)
-          .filter((c) => checkCourse(have, c).missingTotal === 0)
-          .slice(0, 6)
-          .map((c) => ({
-            code: c.code,
-            title: c.title,
-            pieces: c.pieces,
-            times: c.parts[part]
-          }));
-      })
-      // Without an answer the page stays as it is for everyone.
-      .catch(() => {});
-    return () => (current = false);
   });
-
+  const buildable = $derived(
+    coursesWithPart(index?.courses ?? [], data.part)
+      .filter((c) => have && checkCourse(have, c).missingTotal === 0)
+      .slice(0, 6)
+      .map((c) => ({ code: c.code, title: c.title, pieces: c.pieces, times: c.parts[data.part] }))
+  );
   const mine = $derived(new Set(buildable.map((c) => c.code)));
   const courses = $derived([...buildable, ...data.courses.filter((c) => !mine.has(c.code))]);
 </script>
 
+<AddPiece bind:this={picker} bind:have bind:index />
 <p class="back"><a href={localPath('/pieces', lang)}>← {m.pieces.title}</a></p>
 <header class="head">
   <div>
     <h1 class="page-title">{data.name}</h1>
     {#if data.text}<p class="page-lead">{data.text}</p>{/if}
     {#if owned !== null}<p class="owned">{m.pieces.have(owned)}</p>{/if}
+    <button type="button" class="pill primary" onclick={() => picker.open(data.name, data.parts)}>
+      {lang === 'de' ? 'Zur Sammlung hinzufügen' : 'Add to collection'}
+    </button>
   </div>
   {#if variant}
     <img

@@ -1,3 +1,4 @@
+import { applyCustom, parseCustom } from './custom';
 import type { Lang } from '$lib/i18n/lang';
 import { pieceLabel } from '$lib/scene/names';
 import type { Verdict } from '$lib/scene/types';
@@ -24,6 +25,7 @@ export interface IndexedCourse {
   title: string;
   pieces: number;
   parts: Parts;
+  stack_columns?: number[];
   /** Pieces this site has no part for, which no box can supply. */
   unknown?: number;
   /** Facts for the course list; absent in older index versions. */
@@ -57,6 +59,7 @@ export interface CourseCheck {
   course: IndexedCourse;
   missing: [string, number][];
   missingTotal: number;
+  custom: Parts;
   /** Missing part, the part standing in for it, and how many were replaced. */
   swaps: [string, string, number][];
 }
@@ -103,8 +106,9 @@ export function loadInventory(): Inventory {
 export function saveInventory(inv: Inventory) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(inv));
+    return true;
   } catch {
-    // Storage blocked: the inventory lives only in this tab.
+    return false;
   }
 }
 
@@ -148,6 +152,7 @@ export const UNKNOWN_PART = 'Unknown';
 
 export function checkCourse(have: Parts, course: IndexedCourse): CourseCheck {
   const spare: Parts = { ...have };
+  const custom = applyCustom(spare, course);
   const short: Parts = {};
   for (const [part, need] of Object.entries(course.parts)) {
     const left = (spare[part] ?? 0) - need;
@@ -172,7 +177,7 @@ export function checkCourse(have: Parts, course: IndexedCourse): CourseCheck {
     .filter(([, n]) => n > 0)
     .sort((a, b) => b[1] - a[1]);
   const missingTotal = missing.reduce((sum, [, n]) => sum + n, 0);
-  return { course, missing, missingTotal, swaps };
+  return { course, missing, missingTotal, swaps, custom };
 }
 
 /** Courses buildable now, and those missing at most `maxMissing` pieces. */
@@ -210,5 +215,28 @@ export function bestNextSets(
 
 /** Product name of a part. */
 export function partLabel(part: string, lang: Lang = 'en'): string {
+  const custom = parseCustom(part);
+  if (custom?.target === 'Standalone') return custom.name;
+  if (custom)
+    return (
+      custom.name +
+      ' · ' +
+      (custom.height
+        ? custom.height + '× ' + pieceLabel('Stacker', lang)
+        : pieceLabel(custom.target, lang))
+    );
   return pieceLabel(part, lang);
+}
+
+export function unlockedCourses(
+  have: Parts,
+  courses: IndexedCourse[],
+  part: string,
+  count: number
+) {
+  if (!Number.isInteger(count) || count < 1 || count > 999) return [];
+  const after = { ...have, [part]: (have[part] ?? 0) + count };
+  return courses.filter(
+    (c) => checkCourse(have, c).missingTotal > 0 && checkCourse(after, c).missingTotal === 0
+  );
 }

@@ -1,3 +1,4 @@
+import { officialParts } from './custom';
 import type { Inventory } from './inventory';
 import type { Marble, Scene } from './scene/types';
 
@@ -123,7 +124,7 @@ export function paramsFromInventory(
   seed: number
 ): GenerateParams {
   return {
-    inventory: { sets: { ...inv.sets }, corrections: { ...inv.corrections } },
+    inventory: { sets: { ...inv.sets }, corrections: officialParts(inv.corrections) },
     required: [...required].sort(),
     seed,
     size

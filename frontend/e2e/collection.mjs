@@ -66,14 +66,43 @@ try {
   await p.click('.choices button:nth-child(2)');
   await p.waitForSelector('.ready');
   assert.deepEqual(await titles(), ['Course 0']);
-  await open('/build');
-  await p.click('.corrections .stepper button:last-child');
-  await p.waitForFunction(
-    () => document.querySelector('.corrections output')?.textContent === '+2'
-  );
+  await open('/pieces');
+  await p.click('.register button[aria-label="Add Cannon"]');
+  await p.waitForSelector('dialog section a');
+  assert.match(await p.$eval('dialog section', (el) => el.textContent), /Course 1/);
+  await p.click('dialog button[type=submit]');
+  await p.waitForSelector('dialog [role=status]');
   await open('/courses?mine=buildable');
   await p.waitForSelector('.card:nth-child(2) .ready');
   assert.deepEqual(await titles(), ['Course 1', 'Course 0']);
+  // Compare two equal totals with different support layouts.
+  const stock = await p.evaluate(
+    async () => (await (await fetch('/api/set/list')).json()).starter_xxl.content
+  );
+  for (const [i, columns] of [
+    [3, [8]],
+    [4, [4, 4]]
+  ]) {
+    courses.push({
+      code: 'TEST' + i,
+      title: 'Course ' + i,
+      pieces: stock.Stacker + 8,
+      parts: { Stacker: stock.Stacker + 8, StackerSmall: stock.StackerSmall },
+      stack_columns: columns
+    });
+  }
+  await open('/pieces');
+  await p.click('.custom-row button');
+  await p.waitForSelector('dialog section a');
+  assert.deepEqual(
+    await p.$$eval('dialog section a', (els) => els.map((el) => el.getAttribute('href'))),
+    ['/course/TEST3']
+  );
+  await p.click('dialog button[type=submit]');
+  await p.waitForSelector('dialog [role=status]');
+  await open('/courses?mine=buildable');
+  await p.waitForSelector('.card:nth-child(3) .ready');
+  assert.deepEqual(await titles(), ['Course 3', 'Course 1', 'Course 0']);
   await open('/');
   await p.waitForFunction(() => document.querySelector('.timeline')?.valueAsNumber > 0, {
     timeout: 60000
@@ -84,13 +113,14 @@ try {
   await p.setViewport({ width: 1350, height: 900 });
   await fits();
   if (process.env.SCREEN_DIR) await p.screenshot({ path: process.env.SCREEN_DIR + '/desktop.png' });
-  assert.equal(await p.$eval('aside .stock', (el) => el.textContent), '246 pieces');
+  assert.equal(await p.$eval('aside .stock', (el) => el.textContent), '247 pieces');
   await p.click('aside input[type=checkbox]');
   const requested = p.waitForRequest((r) => r.url().endsWith('/api/generate'));
   await p.click('aside button.primary');
   const params = JSON.parse((await requested).postData());
   assert.equal(params.overlap, true);
   assert.equal(params.inventory.corrections.Cannon, 3);
+  assert.ok(!Object.keys(params.inventory.corrections).some((k) => k.startsWith('Custom_')));
   assert.deepEqual(errors, []);
   console.log('Collection, filters and simulator verified');
 } finally {

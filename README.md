@@ -16,6 +16,12 @@ In [My Collection](http://127.0.0.1:5173/build), add sets and loose pieces. Use 
 
 [Courses](http://127.0.0.1:5173/courses) searches the local course cache. **Can build** shows courses with no shortages. **Missing 1–3** excludes buildable courses. **Missing pieces** includes every shortage. Expand the count on a course to see quantities by piece.
 
+### Adding pieces
+
+Open [Pieces](http://127.0.0.1:5173/pieces) and choose **Add**. Set the quantity to preview courses that would become buildable. Select **Add to collection** to save. The preview checks saved courses in this installation and skips courses you could already build.
+
+Use **New custom piece** for a rigid tower, a one-for-one replacement, or a standalone design. Choose **None · collection only** for a design without a matching official piece. Give the design a short name using letters A–Z, numbers and spaces. Enter the tower height in full stackers. An eight-unit tower fits one unlit column of at least eight full stackers. Loose stackers can go above it. Two four-unit columns cannot share that tower. The check allows one rigid base per column and assumes the connectors and footprint fit. Course previews and instructions still show the original pieces. The generator uses official inventory only.
+
 ## Camera and playback
 
 Open a course or generated suggestion. Drag to pan, right-drag to rotate and scroll over the focused viewer to zoom. Choose Orbit, Overhead, Isometric or Follow marble from Camera. In Follow mode, choose a marble in the list to prioritize it while it is moving. Scrubbing pauses playback. Press play to resume at the selected speed. Route preview follows the computed paths at a scaled constant speed. Compatible courses also offer Rapier 3D.
