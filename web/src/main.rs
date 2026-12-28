@@ -39,7 +39,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = Config::parse();
 
     // TODO: Print version
-    info!("Murmelbahn Web starting up");
+    info!("MarbleRunSim API starting up");
 
     // Database setup
     let db_url = std::env::var("DATABASE_URL").expect("Missing DATABASE_URL env var");

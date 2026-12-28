@@ -41,6 +41,8 @@ use crate::physical::{BillOfMaterials, Element};
 pub struct Settings {
     /// Tiles a course should have before the search closes it.
     pub target_tiles: usize,
+    /// Require two overlapping platforms with track on both.
+    pub overlap: bool,
     /// Partial courses kept per step.
     pub beam: usize,
     /// Children tried per partial course and step.
@@ -53,6 +55,7 @@ impl Settings {
     pub fn for_target(target_tiles: usize) -> Settings {
         Settings {
             target_tiles,
+            overlap: false,
             beam: 8,
             children: 10,
             // About two seconds for xl on one core here, a little over a second
@@ -706,6 +709,9 @@ impl<'a> Search<'a> {
     }
 
     fn keep(&mut self, plan: Plan, seed: u64) {
+        if self.settings.overlap && !(0..2).all(|i| plan.tiles.iter().any(|t| t.layer == Some(i))) {
+            return;
+        }
         let key: Vec<_> = plan
             .tiles
             .iter()
@@ -1123,9 +1129,11 @@ const LOWEST_TERRACE: (i32, i32) = (6, 9);
 /// terraces give a course its levels without spending a column of stackers
 /// under every tile. The three pillars of each terrace take at most
 /// half of the stackers in all.
-fn terraces(b: &mut Builder, target: usize) {
+fn terraces(b: &mut Builder, target: usize, overlap: bool) {
     let layers = b.stock.get(&Element::LargeClearLayer).copied().unwrap_or(0);
-    let wanted = (layers as usize).min(1 + target / 20).min(8);
+    let wanted = (layers as usize)
+        .min(if overlap { 1 } else { 1 + target / 20 })
+        .min(8);
     if wanted == 0 {
         return;
     }
@@ -1166,7 +1174,15 @@ fn terraces(b: &mut Builder, target: usize) {
         };
         previous = Some(center);
     }
-    stack_terraces(b, target, budget);
+    stack_terraces(
+        b,
+        if overlap {
+            1
+        } else {
+            (target / 100).saturating_sub(1).min(2)
+        },
+        budget,
+    );
 }
 
 /// Small stackers between a terrace and one stacked over it: room for a tile
@@ -1179,8 +1195,7 @@ const STACK_GAP: (i32, i32) = (7, 10);
 /// and the cells under it hold tiles on the terrace below: the stacked look
 /// of big saved courses. Pillars of all layers stay within `budget` small
 /// stackers.
-fn stack_terraces(b: &mut Builder, target: usize, budget: i32) {
-    let wanted = (target / 100).saturating_sub(1).min(2);
+fn stack_terraces(b: &mut Builder, wanted: usize, budget: i32) {
     let base = b.layers.len();
     let mut offsets: Vec<(i32, i32)> = (-2..=2)
         .flat_map(|q| (-2..=2).map(move |r| (q, r)))
@@ -1219,13 +1234,21 @@ fn stack_terraces(b: &mut Builder, target: usize, budget: i32) {
 
 /// Places the starter on a free cell of `b`, a few small stackers up: on the
 /// highest terrace when there is one.
-fn start<'a>(mut b: Builder<'a>, cat: &Catalogue, target: usize) -> Option<Node<'a>> {
-    terraces(&mut b, target);
+fn start<'a>(
+    mut b: Builder<'a>,
+    cat: &Catalogue,
+    target: usize,
+    overlap: bool,
+) -> Option<Node<'a>> {
+    terraces(&mut b, target, overlap);
+    if overlap && b.layers.len() != 2 {
+        return None;
+    }
     let mut cells: Vec<_> = match b.layers.first() {
         Some(_) => b
             .layer_cells
             .iter()
-            .filter(|(_, (l, _))| *l == 0)
+            .filter(|(_, (l, _))| *l == usize::from(overlap))
             .map(|(c, _)| *c)
             .collect(),
         None => b.board.keys().copied().collect(),
@@ -1384,7 +1407,7 @@ pub fn generate_with(
     // courses of a hundred pieces and more stand on about one plate per 18
     // tiles and win the rest of their room upwards, on and under terraces.
     let plates = settings.target_tiles.div_ceil(TILES_PER_PLATE).clamp(
-        MIN_PLATES,
+        if settings.overlap { 4 } else { MIN_PLATES },
         PLATE_POSITIONS.len() + MORE_PLATE_POSITIONS.len(),
     );
     let positions = compact_plates(plates);
@@ -1411,7 +1434,7 @@ pub fn generate_with(
                 .wrapping_mul(0x9E37_79B9)
                 .wrapping_add(round * 1009 + i);
             if let Some(b) = new_builder(cat, &stock.elements, required, s, &positions)
-                && let Some(n) = start(b, cat, settings.target_tiles)
+                && let Some(n) = start(b, cat, settings.target_tiles, settings.overlap)
             {
                 beam.push(n);
             }

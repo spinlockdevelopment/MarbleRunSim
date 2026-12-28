@@ -11,3 +11,5 @@ frontend/.svelte-kit/
 *.xcf
 *.png
 *.patch
+
+.local/

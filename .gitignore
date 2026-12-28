@@ -2,3 +2,5 @@
 /target
 
 lib/tests/test-data
+
+/.local/

@@ -4,10 +4,10 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 const en = {
   site: {
-    defaultTitle: 'Murmelbahn, a GraviTrax course index',
+    defaultTitle: 'MarbleRunSim, a GraviTrax course index',
     defaultDescription:
       'Look up any GraviTrax course by its code to see it in 3D with every piece you need, find the saved courses your boxes can build, and generate new ones.',
-    footer: 'Murmelbahn, an unofficial GraviTrax course index.',
+    footer: 'Based on Murmelbahn by lfrancke',
     notAffiliated: 'Not affiliated with Ravensburger.',
     locale: 'en'
   },
@@ -37,12 +37,13 @@ const en = {
     previous: 'Previous'
   },
   home: {
-    title: 'Look up a GraviTrax course',
+    title: 'Run a GraviTrax course',
+    sample: 'Try a Starter Set XXL track',
     lead: 'Enter a course code from the GraviTrax app to see the course in 3D, with its parts list and building instructions.',
     codeLabel: 'Course code',
     show: 'Show course',
     savedLink: (n: number) => `Browse all ${n} saved courses`,
-    caption: 'Drawn from the course file. Drag to move it.',
+    caption: 'Open the course for camera controls and slow motion.',
     pathsLabel: 'What you can do here',
     path1Title: 'Count your boxes',
     path1Text: 'See which saved courses you can build now, and which are a few pieces short.',
@@ -145,6 +146,14 @@ const en = {
     restart: 'From start',
     restartAria: 'Roll the marble from the start',
     resetView: 'Reset view',
+    camera: 'Camera',
+    free: 'Free',
+    orbit: 'Orbit',
+    top: 'Overhead',
+    iso: 'Isometric',
+    follow: 'Follow marble',
+    speed: 'Playback speed',
+    position: 'Marble position',
     marbles: 'Marbles',
     routeById: 'Route by piece id',
     listHint: 'Pick a marble to highlight its route in the model.'
@@ -370,7 +379,7 @@ const en = {
   },
   about: {
     title: 'About this site',
-    builtBy: 'Built by',
+    builtBy: 'MarbleRunSim is based on Murmelbahn by',
     notAffiliated:
       'It is not affiliated with Ravensburger. Please do not contact Ravensburger about it.',
     openSource: 'open source',
@@ -382,7 +391,7 @@ const en = {
     alsoSee: 'Also see the',
     gravisheet: 'a spreadsheet version of this data.',
     contact: 'Contact',
-    description: 'About the Murmelbahn GraviTrax course index.'
+    description: 'About the MarbleRunSim GraviTrax course index.'
   },
   build: {
     kicker: 'My boxes',
@@ -451,7 +460,7 @@ const en = {
   },
   generate: {
     title: 'A new course from your boxes',
-    lead: 'Pick a size and the pieces you want in it. The parts of every suggestion are in your boxes. In our simulation all tracks connect and keep going downhill, and every marble arrives, even when the pieces run a bit worse. Nobody has built it on a real table yet, so expect to adjust a piece here and there.',
+    lead: 'Choose your pieces and size. Rapier checks every starting marble at 0.32 m/s and rejects runs that fall, stall or miss the finish. Real tracks may need adjustments.',
     noscript:
       'Generating uses the boxes you counted on What can I build?, which this browser keeps for you. That needs JavaScript.',
     noBoxes: 'You have not counted any boxes yet.',
@@ -567,10 +576,10 @@ const deStack = (large: number, small: number) => {
 
 const de: Messages = {
   site: {
-    defaultTitle: 'Murmelbahn, ein Verzeichnis von GraviTrax-Bahnen',
+    defaultTitle: 'MarbleRunSim, ein Verzeichnis von GraviTrax-Bahnen',
     defaultDescription:
       'Gib den Code einer GraviTrax-Bahn ein und sieh sie in 3D mit allen Teilen, die du brauchst. Finde gespeicherte Bahnen, die du mit deinen Kästen bauen kannst, und lass dir neue erzeugen.',
-    footer: 'Murmelbahn, ein inoffizielles Verzeichnis von GraviTrax-Bahnen.',
+    footer: 'Basierend auf Murmelbahn von lfrancke',
     notAffiliated: 'Kein Angebot von Ravensburger.',
     locale: 'de'
   },
@@ -600,11 +609,12 @@ const de: Messages = {
   },
   home: {
     title: 'GraviTrax-Bahn nachschlagen',
+    sample: 'Bahn für das Starter-Set XXL ausprobieren',
     lead: 'Gib den Code einer Bahn aus der GraviTrax-App ein. Du bekommst die Bahn in 3D, die Teileliste und eine Bauanleitung.',
     codeLabel: 'Bahn-Code',
     show: 'Bahn zeigen',
     savedLink: (n: number) => `Alle ${n} gespeicherten Bahnen ansehen`,
-    caption: 'Aus der Bahndatei gezeichnet. Zum Verschieben ziehen.',
+    caption: 'Öffne die Bahn für Kamerasteuerung und Zeitlupe.',
     pathsLabel: 'Was du hier tun kannst',
     path1Title: 'Zähl deine Kästen',
     path1Text:
@@ -710,6 +720,14 @@ const de: Messages = {
     restart: 'Von vorn',
     restartAria: 'Kugel von vorn rollen lassen',
     resetView: 'Ansicht zurücksetzen',
+    camera: 'Kamera',
+    free: 'Frei',
+    orbit: 'Umlauf',
+    top: 'Von oben',
+    iso: 'Isometrisch',
+    follow: 'Kugel folgen',
+    speed: 'Geschwindigkeit',
+    position: 'Kugelposition',
     marbles: 'Kugeln',
     routeById: 'Weg nach Bauteil-Nummer',
     listHint: 'Wähl eine Kugel, um ihren Weg im Modell hervorzuheben.'
@@ -933,7 +951,7 @@ const de: Messages = {
   },
   about: {
     title: 'Über diese Seite',
-    builtBy: 'Gebaut von',
+    builtBy: 'MarbleRunSim basiert auf Murmelbahn von',
     notAffiliated:
       'Die Seite hat nichts mit Ravensburger zu tun. Bitte wende dich wegen dieser Seite nicht an Ravensburger.',
     openSource: 'Open Source',
@@ -945,7 +963,7 @@ const de: Messages = {
     alsoSee: 'Sieh dir auch das',
     gravisheet: 'an, eine Tabellenversion dieser Daten.',
     contact: 'Kontakt',
-    description: 'Über Murmelbahn, das Verzeichnis von GraviTrax-Bahnen.'
+    description: 'Über MarbleRunSim, das Verzeichnis von GraviTrax-Bahnen.'
   },
   build: {
     kicker: 'Meine Kästen',
@@ -1013,7 +1031,7 @@ const de: Messages = {
   },
   generate: {
     title: 'Eine neue Bahn aus deinen Kästen',
-    lead: 'Wähl eine Größe und die Teile, die drin sein sollen. Die Teile für jeden Vorschlag sind in deinen Kästen. In unserer Simulation hängen alle Strecken zusammen und haben Gefälle, und jede Kugel kommt an, auch wenn die Teile etwas schlechter laufen. Auf einem echten Tisch hat das noch niemand gebaut, also rechne damit, hier und da ein Teil zu verschieben.',
+    lead: 'Wähle Teile und Größe. Rapier prüft jede Startkugel bei 0,32 m/s. Auf dem Tisch können Anpassungen nötig sein.',
     noscript:
       'Zum Erzeugen braucht es die Kästen, die du unter „Was kann ich bauen?“ gezählt hast und die dieser Browser speichert. Dafür ist JavaScript nötig.',
     noBoxes: 'Du hast noch keine Kästen gezählt.',

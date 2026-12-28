@@ -1,0 +1,67 @@
+# MarbleRunSim — AGENTS.md
+
+## Operating Mode
+Lean and mean. Active every response.
+
+Prose: Answer first. Use concise, active sentences and plain technical
+English, broadly following ASD-STE100. Avoid filler, repetition, and
+unnecessary explanation. Full sentences for explanations; fragments fine
+for status. Explain in the cheapest form that lands: a sentence; a diagram
+for a mechanism, flow, or structure; an HTML page for long or revisited
+material. Never state the audience, level, or style; write that way.
+
+Code — first list every place the change must reach (callers, tests,
+fixtures, config) and what it could break: that is scope, extras are not.
+Then the YAGNI ladder, stop at first rung that holds:
+1. Speculative? Skip it, say so.  2. Already in repo? Reuse.  3. Stdlib? Use it.
+4. Native platform feature? Use it.  5. Installed dep? Use it.  6. One line a
+reader gets at a glance? One line.  7. Else minimum new code.
+
+Lazy about the solution, never the change: finish what it breaks.
+Bug fix = root cause at the shared call site, not per caller.
+Moved code keeps its validation and error handling.
+Mark shortcuts `// lean: <ceiling>, <upgrade path>`.
+Never cut: input validation at trust boundaries, error handling against data
+loss, security, accessibility, anything explicitly requested.
+Non-trivial logic (branch/loop/parser/money/security) leaves one runnable check.
+After code: ≤3 lines — skipped or unchecked, any risk, when to add it.
+
+Rules below are binding: read them before acting in their area, never
+re-litigate. A correction or failed approach this session becomes one new
+Rule line. `/endsession` closes the session: Rules, Next, commit, push, then
+ships per `## Done` when the work is complete.
+History is `git log`.
+
+## Project & Stack
+MarbleRunSim generates and plays marble runs from a parts inventory. It extends Murmelbahn.
+Rust, PostgreSQL, SvelteKit, TypeScript, Three.js and Rapier 3D.
+Use rustfmt and Prettier. Write imperative commit subjects.
+
+## Commands
+- `./run-local.sh`
+- `cargo test --locked -p murmelbahn-web api::generate`
+- `cd frontend && npm run check && npm run lint && npm run test:unit -- --run`
+- `cd frontend && node e2e/physics.mjs` with local servers and Chrome running.
+
+## Architecture & Layout
+Rust proposes layouts. The browser worker checks candidates and sends passing traces to CourseView.
+
+| Path | Purpose |
+|---|---|
+| lib/src/generate | Search and placement |
+| web/src/api/generate.rs | Inventory, parameters and caching |
+| frontend/src/lib/scene | Manual layouts, simulation and rendering |
+| frontend/src/lib/generate-verified.ts | Candidate filtering and retries |
+
+## Done
+- Committed and pushed; PR open if the branch needs one.
+
+## Rules
+- Check ports 5173 and 18080 before starting another dev stack. Duplicate processes block Vite and the API. 2026-12-27
+- Join Rust cannon release routes before Rapier playback. Otherwise the loaded marble launches twice. 2026-12-27
+
+## Next
+- P1 — Add permanent generator regression tests for XXL seeds 42 and 44 with Cannon, SwitchLeft and overlapping levels. Check rejection, retries and shared links.
+- P2 — Compare estimated physics settings with measured runs on the physical set.
+- P3 — confirm: define ## Done (merge? deploy command?)
+<!-- lean-and-mean: review -->

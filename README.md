@@ -1,4 +1,32 @@
-# Murmelbahn
+# MarbleRunSim
+
+Based on [Murmelbahn by Lars Francke](https://github.com/lfrancke/murmelbahn), licensed under Apache 2.0.
+
+## Local development
+
+Install Node.js 22 or newer, Rust 1.95 or newer, Python 3 and PostgreSQL with its command-line tools on your PATH. From the repository root run `./run-local.sh`. The first launch installs frontend packages, compiles the backend and creates a private PostgreSQL cluster in `.local/db`. The course cache starts empty. Looking up a shared code downloads that course from Ravensburger.
+
+Open [MarbleRunSim](http://127.0.0.1:5173) or [generate a track](http://127.0.0.1:5173/generate). The API listens on loopback port 18080. Ctrl+C stops the development servers. Stop the local database separately with `pg_ctl -D "$PWD/.local/db" stop`.
+
+## Camera and playback
+
+Open a course or generated suggestion. Drag to pan, right-drag to rotate and scroll over the focused viewer to zoom. Choose Orbit, Overhead, Isometric or Follow marble from Camera. In Follow mode, choose a marble in the list to prioritize it while it is moving. Scrubbing pauses playback. Press play to resume at the selected speed. Route preview follows the computed paths at a scaled constant speed. Compatible courses also offer Rapier 3D.
+
+## Physics and manual tracks
+
+[Manual tracks](http://127.0.0.1:5173/manuals) runs Rapier by default. On Generate, select **Use only basic parts supported by Rapier 3D**, generate a layout, then enable Rapier in the viewer. The generator still searches using the Rust route model. Its verdict can differ from a physical run. The temporary parts filter leaves the saved inventory alone.
+
+The reconstructed layouts are in `frontend/src/lib/scene/manuals.ts`. A uses IMG_1381–1382 and B uses IMG_1383–1384. The first has three rail lengths and 11 full stackers. The second has six short rails, two medium rails, 19 full stackers and one half stacker. B launches both marbles together. [Track H](http://127.0.0.1:5173/manuals?track=H) uses IMG_1385–1388. The six steps are reconstructed in `frontend/src/lib/scene/manual-h.ts` with 30 tiles, 15 rails, 39 full and 8 half stackers, four base plates and two overlapping raised plates. The top funnel feeds a catch on the middle level, and a second drop feeds the bottom catch. The switch settings are inferred. At 0.32 m/s **Drop first** and **Finish first** give three finishes. Changing only the lower setting to **Cannon first** sends the returning ball to the spent cannon.
+
+The switch and three-way junction select collision channels by entry side and arrival order. One marble can occupy a gate at a time. The drop centers the ball at the opening. Gravity carries it to the catch, which redirects 65% of its vertical speed. The cannon applies a short-range attraction, retains the incoming ball and spacer, and releases the other steel ball once. Its estimated exit speed combines a 0.96 m/s magnetic contribution and 35% of incident kinetic energy. The replay follows the ejected ball as the continuation of the same run. Event buttons seek to these transfers.
+
+The browser worker runs a shared Rapier world at 480 Hz and records positions at 120 Hz. Each marble starts rolling along its launch port. The other route steps do not steer it. The model uses gravity of 9.81 m/s², a 20 mm scene unit, a 16 g sphere, paired capsule rails, swept groove meshes and a flat crossing. Reaching the collection region ends a run. Missing the track below base level counts as a fall. Speeds below 0.025 m/s for 0.65 seconds count as a stall. Simulation stops after 15 seconds.
+
+Scale, friction, damping, release speeds and channel profiles are estimates. Support columns and raised plate ribs have simplified colliders. Baseplates and the inside of the finish basin are cosmetic. Switches and the cannon are event-driven approximations. A physical comparison needs timed runs and measured dimensions. Change **Launch speed** to rerun the physics. Playback speed only changes the replay.
+
+From `frontend`, run `npm run test:unit -- --run physics.spec.ts manual-h.spec.ts` for the physics regression tests. With the dev server running, use `node e2e/physics.mjs` for the Chrome tests. Set CHROME_PATH if Chrome is installed outside the standard macOS location.
+
+## Upstream reference
 
 **NOTE**: This app is in no way affiliated with Ravensburger, it is not an official app.
 Please do not contact Ravensburger if you have issues. Open an issue or discussion in this repository instead.

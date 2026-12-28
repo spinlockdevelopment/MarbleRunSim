@@ -231,6 +231,29 @@ await bothWidths(
     );
     check('course finish: marble list', (await page.$('.marbles li')) !== null);
     check('course finish: model is drawn', await drawn(page, '.course-view canvas'));
+    const seek = '.course-view .timeline';
+    const camera = '.course-view .controls label select';
+    await page.$eval(seek, (el) => {
+      el.value = '400';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const capture = async () =>
+      (await page.$('.course-view canvas')).screenshot({ encoding: 'base64' });
+    await page.select(camera, 'top');
+    const top = await capture();
+    await page.select(camera, 'iso');
+    check('camera: overhead and isometric differ', top !== (await capture()));
+    await page.select(camera, 'orbit');
+    const first = await capture();
+    check('camera: orbit moves during pause', first !== (await capture()));
+    check('playback: seek pauses at 40%', await page.$eval(seek, (el) => el.value === '400'));
+    await page.select(camera, 'follow');
+    await page.select('.course-view .controls select[aria-label]', '0.5');
+    await page.click('.course-view .play');
+    await page.waitForFunction(() => document.querySelector('.timeline').valueAsNumber > 400);
+    check('playback: follow resumes', await page.$eval(camera, (el) => el.value === 'follow'));
+    await page.click('.course-view .controls > button');
+    check('camera: reset', await page.$eval(camera, (el) => el.value === 'free'));
   }
 );
 

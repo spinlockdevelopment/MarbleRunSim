@@ -134,6 +134,8 @@ pub struct GenerateParams {
     pub required: Vec<String>,
     pub seed: Option<u64>,
     pub size: Option<Size>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub overlap: bool,
     /// Links made before generator version 9 name an engine. They open with
     /// the current generator, like any link from an older version.
     #[serde(default, skip_serializing)]
@@ -149,6 +151,8 @@ struct Canonical<'a> {
     required: Vec<String>,
     seed: u64,
     size: Size,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    overlap: bool,
 }
 
 #[derive(Serialize)]
@@ -353,6 +357,7 @@ struct Prepared {
     required: Vec<TileKind>,
     seed: u64,
     size: Size,
+    overlap: bool,
     requested_version: Option<u32>,
 }
 
@@ -424,6 +429,7 @@ fn prepare(params: &GenerateParams, sets: &SetRepo) -> Result<Prepared, ApiError
         required: required_names.clone(),
         seed,
         size,
+        overlap: params.overlap,
     };
     let canonical_json = serde_json::to_string(&canonical).expect("parameters serialise");
     let permalink = URL_SAFE_NO_PAD.encode(
@@ -433,6 +439,7 @@ fn prepare(params: &GenerateParams, sets: &SetRepo) -> Result<Prepared, ApiError
             required: required_names,
             seed: Some(seed),
             size: Some(size),
+            overlap: params.overlap,
             engine: None,
         })
         .expect("parameters serialise"),
@@ -455,6 +462,7 @@ fn prepare(params: &GenerateParams, sets: &SetRepo) -> Result<Prepared, ApiError
         required,
         seed,
         size,
+        overlap: params.overlap,
         // An engine without a version is from before links carried one.
         requested_version: params
             .v
@@ -498,7 +506,10 @@ fn run(
         &prepared.stock,
         &prepared.required,
         prepared.seed,
-        Settings::for_target(prepared.size.target()),
+        Settings {
+            overlap: prepared.overlap,
+            ..Settings::for_target(prepared.size.target())
+        },
         deadline,
         cancel,
     )
@@ -751,6 +762,7 @@ mod tests {
             required: required.iter().map(|s| s.to_string()).collect(),
             seed: Some(seed),
             size: Some(size),
+            overlap: false,
             engine: None,
         }
     }

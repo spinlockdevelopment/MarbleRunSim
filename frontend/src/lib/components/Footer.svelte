@@ -8,8 +8,7 @@
 <footer>
   <div class="wrap">
     <div class="row">
-      <span>{m.site.footer}</span>
-      <a href="https://github.com/lfrancke/murmelbahn" rel="noopener">GitHub</a>
+      <a href="https://github.com/lfrancke/murmelbahn" rel="noopener">{m.site.footer}</a>
       <a href={localPath('/about', page.data.lang)}>{m.nav.about}</a>
       <span class="note">{m.site.notAffiliated}</span>
     </div>

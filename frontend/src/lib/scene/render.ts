@@ -1,3 +1,4 @@
+import type { Trace } from './replay';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -13,6 +14,7 @@ import {
   cellCentre,
   exitPoint,
   family,
+  grooveHeight,
   isTower,
   layerCells,
   levelHeight,
@@ -1197,6 +1199,7 @@ function setDimmed(group: THREE.Group, on: boolean, print = false) {
 }
 
 interface Track {
+  index: number;
   mesh: THREE.Mesh;
   points: THREE.Vector3[];
   lengths: number[];
@@ -1233,7 +1236,12 @@ export interface RenderStats {
   idle: boolean;
 }
 
+export type CameraMode = 'free' | 'orbit' | 'top' | 'iso' | 'follow';
+
 export interface CourseView {
+  setCamera(mode: CameraMode): void;
+  setSpeed(rate: number): void;
+  seek(fraction: number): void;
   /** Shows the course built up to and including `step`, or all of it for null. */
   setStep(step: number | null): void;
   play(): void;
@@ -1294,6 +1302,8 @@ export function createCourseView(
   data: SceneResponse,
   options: {
     autoplay: boolean;
+    traces?: Trace[];
+    manual?: boolean;
     /** Draws no background or floor, only shadows, so the page shows through. */
     transparent?: boolean;
     /** Labels every piece with its id in `scene.tiles`, for describing problems. */
@@ -1307,6 +1317,7 @@ export function createCourseView(
     steps?: BuildStep[];
     /** The view fills the screen, with no page to scroll behind it. */
     fullscreen?: boolean;
+    onProgress?: (fraction: number) => void;
     onPlayingChange?: (playing: boolean) => void;
     onHover?: (info: HoverInfo | null) => void;
     /** Called when the wheel scrolls past the model instead of zooming it. */
@@ -1520,8 +1531,20 @@ export function createCourseView(
     return points.length ? points : boxCorners(box);
   };
 
-  const resetCamera = () => {
-    const dir = new THREE.Vector3(0.38, 0.72, 0.58).normalize();
+  let mode: CameraMode = 'free';
+  const resetCamera = (preset: CameraMode = 'free') => {
+    mode = preset;
+    controls.autoRotate = mode === 'orbit';
+    controls.autoRotateSpeed = 1.25;
+    const dir = (
+      mode === 'top'
+        ? new THREE.Vector3(0, 1, 0.0001)
+        : mode === 'iso'
+          ? new THREE.Vector3(1, 1, 1)
+          : options.manual
+            ? new THREE.Vector3(0, 1, 0.68)
+            : new THREE.Vector3(0.38, 0.72, 0.58)
+    ).normalize();
     controls.target.copy(
       options.closeUp ? fit(dir, drawnPoints(), 0.88) : fit(dir, boxCorners(box), 0.94)
     );
@@ -1598,25 +1621,28 @@ export function createCourseView(
           : 0;
     endsAt[i] = delay;
     if (by === null || by === undefined) startFree.set(marble.start, delay + MARBLE_GAP);
-    const path = marblePath(data.scene, marble);
+    const trace = options.traces?.[i];
+    const path = trace?.positions ?? marblePath(data.scene, marble);
     if (path.length < 2) return;
     const colour = MARBLE_COLOURS[i % MARBLE_COLOURS.length];
     const points = path.map((p) => new THREE.Vector3(...p));
+    const line = trace ? points.filter((_, k) => k % 4 === 0 || k === points.length - 1) : points;
     const route = new THREE.Mesh(
       new THREE.TubeGeometry(
-        new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.1),
-        points.length * 3,
+        new THREE.CatmullRomCurve3(line, false, 'catmullrom', 0.1),
+        line.length * 3,
         0.11,
         8
       ),
       new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.75 })
     );
+    route.visible = !trace;
     world.add(route);
     // A thicker copy shown while this marble's route is highlighted.
     const strong = new THREE.Mesh(
       new THREE.TubeGeometry(
-        new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.1),
-        points.length * 3,
+        new THREE.CatmullRomCurve3(line, false, 'catmullrom', 0.1),
+        line.length * 3,
         0.24,
         10
       ),
@@ -1640,25 +1666,111 @@ export function createCourseView(
     world.add(mesh);
     const lengths = [0];
     for (let k = 1; k < points.length; k++)
-      lengths.push(lengths[k - 1] + points[k].distanceTo(points[k - 1]));
+      lengths.push(
+        trace
+          ? (trace.seconds * k) / (points.length - 1)
+          : lengths[k - 1] + points[k].distanceTo(points[k - 1])
+      );
     const total = lengths[lengths.length - 1];
     endsAt[i] = delay + total;
     if (by === null || by === undefined) startFree.set(marble.start, delay + total + MARBLE_GAP);
-    mesh.visible = delay === 0;
-    tracks.push({ mesh, points, lengths, total, delay });
+    mesh.visible = !!trace || delay === 0;
+    tracks.push({ index: i, mesh, points, lengths, total, delay: trace ? 0 : delay });
   });
 
+  // Replay the mechanism states from the simulation clock, including when
+  // scrubbing backwards. The selected trace follows the ejected steel ball.
+  const mechanismFrames: ((time: number) => void)[] = [];
+  if (options.traces)
+    data.scene.tiles.forEach((tile, index) => {
+      const events = options
+        .traces!.flatMap((t) => t.events)
+        .filter((e) => e.tile === index)
+        .sort((a, b) => a.time - b.time);
+      const [x, z] = cellCentre(tile.cell),
+        y = grooveHeight(data.scene, tile);
+      const side = (n: number) => worldSide(n, tile.rotation);
+      if (tile.kind === 'Cannon') {
+        const [dx, dz] = sideDirection(side(3));
+        const steel = () =>
+          new THREE.MeshPhysicalMaterial({ color: 0xc7d6e2, metalness: 0.65, roughness: 0.18 });
+        const at = (d: number, material: THREE.Material) => {
+          const mesh = new THREE.Mesh(new THREE.SphereGeometry(MARBLE_RADIUS, 24, 16), material);
+          mesh.position.set(x + dx * d, y + MARBLE_RADIUS, z + dz * d);
+          world.add(mesh);
+          return mesh;
+        };
+        at(0.72, steel());
+        const loaded = at(1.57, steel());
+        const firing = events.find((e) => e.kind === 'cannon');
+        if (!firing) return;
+        const shooter = tracks.find((t) => options.traces![t.index].events.includes(firing));
+        if (!shooter) return;
+        const original = shooter.mesh.material as THREE.Material;
+        const stopped = at(-0.72, original);
+        mechanismFrames.push((time) => {
+          const fired = time >= firing.time;
+          loaded.visible = !fired;
+          stopped.visible = fired;
+          shooter.mesh.material = fired ? loaded.material : original;
+        });
+      } else if (['SwitchLeft', 'SwitchRight', 'TwoWay'].includes(tile.kind)) {
+        const routes = [2, 4].map((k) => {
+          const port = (n: number) => exitPoint(tile.cell, side(n), y + 0.36);
+          const points = arcPoints(port(0), port(k), [x, y + 0.36, z], 20).map(
+            (p) => new THREE.Vector3(...p)
+          );
+          const mesh = new THREE.Mesh(
+            new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 24, 0.068, 6),
+            new THREE.MeshBasicMaterial({ color: 0x89df55 })
+          );
+          world.add(mesh);
+          return mesh;
+        });
+        mechanismFrames.push((time) => {
+          let branch = tile.kind === 'SwitchLeft' ? 1 : 0;
+          for (const e of events) {
+            if (e.time > time) break;
+            if (e.side !== side(0))
+              branch = Number(e.side === side(4)) ^ (time >= e.time + 0.13 ? 1 : 0);
+          }
+          routes.forEach((m, k) => (m.visible = k === branch));
+        });
+      }
+    });
+  const longest = Math.max(0, ...tracks.map((t) => t.delay + t.total));
+  let speed = 1;
   let playing = false;
   let distance = 0;
   let restartAt = 0;
   let last = performance.now();
   let frame = 0;
 
+  const focus = new THREE.Vector3();
+  function followMarble(snap = false) {
+    const active = (t: Track) => distance >= t.delay && distance < t.delay + t.total;
+    const track =
+      tracks.find((t) => t.index === highlighted && active(t)) ??
+      tracks.find(active) ??
+      tracks.find((t) => t.delay + t.total === longest);
+    if (!track) return;
+    track.mesh.getWorldPosition(focus);
+    camera.position.sub(controls.target);
+    if (snap) camera.position.normalize().multiplyScalar(12);
+    controls.target.copy(focus);
+    camera.position.add(controls.target);
+  }
+
   const place = () => {
+    for (const update of mechanismFrames) update(distance);
+    options.onProgress?.(longest ? distance / longest : 0);
     for (const t of tracks) {
       t.mesh.visible = distance >= t.delay;
       const d = Math.max(0, Math.min(distance - t.delay, t.total));
-      let k = 1;
+      let k =
+        options.traces && t.total
+          ? Math.max(1, Math.ceil((d / t.total) * (t.points.length - 1)))
+          : 1;
       while (k < t.lengths.length - 1 && t.lengths[k] < d) k++;
       const span = t.lengths[k] - t.lengths[k - 1] || 1;
       t.mesh.position.lerpVectors(t.points[k - 1], t.points[k], (d - t.lengths[k - 1]) / span);
@@ -1673,20 +1785,20 @@ export function createCourseView(
     last = now;
     let again = false;
     if (playing && tracks.length) {
-      const longest = Math.max(...tracks.map((t) => t.delay + t.total));
       if (restartAt) {
         if (now >= restartAt) {
           restartAt = 0;
           distance = 0;
         }
       } else {
-        distance += MARBLE_SPEED * dt;
+        distance = Math.min(longest, distance + (options.traces ? 1 : MARBLE_SPEED) * dt * speed);
         if (distance >= longest) restartAt = now + 1200;
       }
       place();
       again = true;
     }
-    if (controls.update()) again = true;
+    if (mode === 'follow') followMarble();
+    if (controls.update(dt) || controls.autoRotate) again = true;
     renderer.render(scene3, camera);
     if (options.onStats) recordStats(now, again);
     if (again) requestRender();
@@ -2093,7 +2205,21 @@ export function createCourseView(
     get playing() {
       return playing;
     },
-    resetCamera,
+    resetCamera: () => resetCamera(),
+    setCamera(preset) {
+      resetCamera(preset);
+      if (preset === 'follow') followMarble(true);
+    },
+    setSpeed(rate) {
+      speed = rate;
+    },
+    seek(fraction) {
+      setPlaying(false);
+      restartAt = 0;
+      distance = longest * THREE.MathUtils.clamp(fraction, 0, 1);
+      place();
+      requestRender();
+    },
     still(step: number, width: number, height: number) {
       renderer.setPixelRatio(1);
       renderer.setSize(width, height, false);

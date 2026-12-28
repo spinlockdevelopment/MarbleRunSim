@@ -41,7 +41,7 @@
 <header>
   <nav class="wrap" aria-label={m.nav.primary}>
     <a href={localPath('/', page.data.lang)} class="brand">
-      <span class="marble" aria-hidden="true"></span>Murmelbahn
+      <span class="marble" aria-hidden="true"></span>MarbleRunSim
     </a>
     {#if running}
       <button

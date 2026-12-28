@@ -5,6 +5,16 @@
   import CourseView from '$lib/components/CourseView.svelte';
   import { t } from '$lib/i18n/messages';
   import { localPath } from '$lib/i18n/links';
+  import { encodeParams } from '$lib/generator';
+
+  const sample = encodeParams({
+    inventory: { sets: { starter_xxl: 1 }, corrections: {} },
+    required: ['Cannon', 'SwitchLeft'],
+    rapier: true,
+    overlap: true,
+    size: 'small',
+    seed: 44
+  });
   let { data } = $props();
   const m = $derived(t(page.data.lang));
   const origin = $derived(page.data.origin as string | undefined);
@@ -51,6 +61,18 @@
         <button type="submit" class="pill primary">{m.home.show}</button>
       </div>
     </form>
+    <p class="count">
+      <a href={localPath('/manuals', page.data.lang)}>
+        {page.data.lang === 'de'
+          ? 'Testbahnen mit Rapier 3D'
+          : 'Run the manual tracks with Rapier 3D'} →
+      </a>
+    </p>
+    {#if data.generatorEnabled}
+      <p class="count">
+        <a href={localPath('/generate', page.data.lang) + '?p=' + sample}>{m.home.sample}</a>
+      </p>
+    {/if}
     {#if data.courseCount}
       <p class="count">
         <a href={localPath('/courses', page.data.lang)}>{m.home.savedLink(data.courseCount)}</a>

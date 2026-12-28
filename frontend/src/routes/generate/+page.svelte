@@ -38,7 +38,6 @@
   let busy = $state(false);
   let result = $state<GenerateResult | null>(null);
   let failure = $state<GenerateFailure | null>(null);
-  let runFor = '';
 
   const boxes = $derived(inv ? Object.values(inv.sets).reduce((a, b) => a + b, 0) : 0);
   const hasInventory = $derived(!!inv && (boxes > 0 || Object.keys(inv.corrections).length > 0));
@@ -61,11 +60,20 @@
           .sort((a, b) => b.n - a.n || a.label.localeCompare(b.label))
       : []
   );
+  let verify = $state(true);
+  let overlap = $state(false);
+  let checked = $state(0);
+
+  const de = $derived(lang === 'de');
+  import { physicsKinds } from '$lib/scene/replay';
+  import { generateVerified } from '$lib/generate-verified';
   const have = $derived(inv ? totalParts(inv, data.setContents) : {});
+  const canStack = $derived(have.LargeClearLayer >= 2 && have.BaseLayer >= 4);
   // Owned pieces first, each group alphabetical. Without counted boxes
   // nothing is owned, so the list shows everything.
   const placeable = $derived(
     data.placeable
+      .filter((p) => !verify || physicsKinds.includes(p.kind))
       .map((p) => ({
         kind: p.kind,
         label: pieceLabel(p.kind, lang),
@@ -85,8 +93,14 @@
   onMount(() => {
     inv = loadInventory();
     if (data.params) {
+      verify = !!data.params.rapier;
+      overlap = !!data.params.overlap;
       size = data.params.size ?? 'medium';
       required = [...data.params.required];
+    } else if (canStack && have.Cannon && have.SwitchInsert && have.TwoWay) {
+      overlap = true;
+      required = ['Cannon', 'SwitchLeft'];
+      size = 'small';
     }
   });
 
@@ -94,31 +108,51 @@
   // parameters, never during the server render.
   $effect(() => {
     const params = data.params;
-    const key = params ? JSON.stringify(params) : '';
-    if (!params || key === runFor) return;
-    runFor = key;
-    busy = true;
+    const ac = new AbortController();
+    result = null;
     failure = null;
-    requestCourses(params).then((outcome) => {
-      if (runFor !== key) return;
-      busy = false;
-      if ('result' in outcome) {
+    checked = 0;
+    busy = !!params;
+    if (!params) return;
+    const task = params.rapier
+      ? generateVerified(params, data.setContents, ac.signal, (n) => (checked = n))
+      : requestCourses(params);
+    task
+      .then((outcome) => {
+        if (ac.signal.aborted) return;
+        busy = false;
+        if ('failure' in outcome) {
+          failure = outcome.failure;
+          return;
+        }
         result = outcome.result;
-        // The address names the suggestion a shared link is about.
-        const n = Math.trunc(Number(page.url.searchParams.get('s')));
-        chosen = n >= 1 && n <= outcome.result.courses.length ? n - 1 : 0;
+        const n = Math.trunc(Number(page.url.searchParams.get('s'))) - 1;
+        chosen = Math.max(
+          0,
+          result.courses.findIndex((c, i) => (c.originalIndex ?? i) === n)
+        );
         replaceState(suggestionUrl(), page.state);
-      } else {
-        result = null;
-        failure = outcome.failure;
-      }
-    });
+      })
+      .catch(() => {
+        if (ac.signal.aborted) return;
+        busy = false;
+        failure = { error: 'physics_failed', status: 500, message: '' };
+      });
+    return () => ac.abort();
   });
 
   function failureText(f: GenerateFailure): string {
     const piece = f.piece ? pieceLabel(f.piece, lang) : '';
     const g = m.generate;
     switch (f.error) {
+      case 'physics_rejected':
+        return de
+          ? 'Keine Bahn hat den Physiktest bestanden. Versuche eine neue Bahn.'
+          : 'No layout passed the Rapier check. Try another seed or fewer required pieces.';
+      case 'physics_failed':
+        return de
+          ? 'Physiktest fehlgeschlagen.'
+          : 'Rapier could not complete verification. No unverified tracks were shown.';
       case 'cannot_place':
         return g.cannotPlace(piece);
       case 'not_in_stock':
@@ -138,7 +172,10 @@
   async function generate(event: SubmitEvent) {
     event.preventDefault();
     if (!inv) return;
-    const p = encodeParams(paramsFromInventory(inv, required, size, randomSeed()));
+    const params = paramsFromInventory(inv, required, size, randomSeed());
+    if (verify) params.rapier = true;
+    if (overlap && canStack) params.overlap = true;
+    const p = encodeParams(params);
     await goto(localPath(`/generate?p=${p}`, page.data.lang), { noScroll: true });
   }
 
@@ -154,7 +191,8 @@
   function suggestionUrl(): URL {
     const url = new URL(window.location.href);
     if (result && !result.requested_version) url.searchParams.set('p', result.params);
-    if (chosen > 0) url.searchParams.set('s', String(chosen + 1));
+    const slot = result?.courses[chosen]?.originalIndex ?? chosen;
+    if (slot > 0) url.searchParams.set('s', String(slot + 1));
     else url.searchParams.delete('s');
     return url;
   }
@@ -208,6 +246,30 @@
     </div>
   </fieldset>
 
+  {#if hasInventory}
+    <div class="validation">
+      <label class="physics-only">
+        <input
+          type="checkbox"
+          bind:checked={verify}
+          onchange={(e) => {
+            if (e.currentTarget.checked)
+              required = required.filter((k) => physicsKinds.includes(k));
+          }}
+        />
+        {de ? 'Nur mit Rapier geprüfte Bahnen' : 'Only show tracks that pass Rapier'}
+      </label>
+      <label class="physics-only">
+        <input type="checkbox" disabled={!canStack} bind:checked={overlap} />
+        {de ? 'Überlappende Ebenen' : 'Require overlapping levels'}
+      </label>
+      {#if !canStack}<small>
+          {de
+            ? 'Benötigt vier Grundplatten und zwei große Ebenen.'
+            : 'Requires four baseplates and two large clear levels.'}
+        </small>{/if}
+    </div>
+  {/if}
   {#if placeable.length}
     <fieldset>
       <legend>{m.generate.mustInclude} <small>{m.generate.optional}</small></legend>
@@ -266,9 +328,13 @@
 {/if}
 {#if busy && data.params}
   <p class="sheet notice" role="status">
-    {data.params.size === 'xl' || data.params.size === 'xxl'
-      ? m.generate.workingBig
-      : m.generate.working}
+    {checked
+      ? de
+        ? `Rapier prüft Bahnen (${checked})…`
+        : `Checking tracks in Rapier (${checked})…`
+      : data.params.size === 'xl' || data.params.size === 'xxl'
+        ? m.generate.workingBig
+        : m.generate.working}
   </p>
 {/if}
 {#if result?.truncated}
@@ -283,6 +349,16 @@
     {#if result.courses.length === 0}
       <p class="sheet notice">{m.generate.noCourse}</p>
     {:else}
+      {#if current?.verified}
+        <p class="verified" data-verified>
+          {de ? 'Rapier geprüft' : 'Rapier verified'} · {result.courses.length}/{checked}
+          {de ? 'Bahnen bestanden' : 'layouts passed'} · {de ? 'Start' : 'Launch'} 0.32 m/s
+        </p>
+      {:else}
+        <p>
+          {de ? 'Routenvorschau ohne Rapier-Prüfung' : 'Route preview · No Rapier verification'}
+        </p>
+      {/if}
       <div class="tab-row" role="tablist" aria-label={m.generate.suggestions}>
         {#each result.courses as c, i (c.code)}
           <button
@@ -309,7 +385,7 @@
             {#key current.code}
               <BuildMode
                 data={view}
-                course={generatedKey(result.params, chosen + 1)}
+                course={generatedKey(result.params, (current.originalIndex ?? chosen) + 1)}
                 title={m.generate.suggestion(chosen + 1)}
                 primary
               />
@@ -324,7 +400,7 @@
         </div>
 
         {#key current.code}
-          <div class="bleed"><CourseView data={view} /></div>
+          <div class="bleed"><CourseView data={view} verified={current.verified} /></div>
 
           <section class="block">
             <h2>{m.generate.buildTitle}</h2>
@@ -346,6 +422,20 @@
 {/if}
 
 <style>
+  .validation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1.5rem;
+  }
+  .verified {
+    font-weight: 650;
+    border-left: 4px solid #538e3f;
+    padding: 0.65rem 0.9rem;
+    background: #e9f4e5;
+    color: #23431c;
+    margin: 1rem 0;
+  }
   .form {
     margin-top: 2.5rem;
     display: grid;
@@ -446,6 +536,7 @@
     margin: 0.6rem 0 0;
     color: #8a1f17;
   }
+  .physics-only,
   .only-mine {
     display: inline-flex;
     align-items: center;
@@ -454,6 +545,7 @@
     margin-bottom: 0.4rem;
     cursor: pointer;
   }
+  .physics-only input,
   .only-mine input {
     width: 1.1rem;
     height: 1.1rem;

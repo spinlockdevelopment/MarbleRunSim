@@ -37,7 +37,7 @@ export const GET: RequestHandler = ({ url }) => {
   const training = TRAINING_CRAWLERS.map(
     (ua) => `User-agent: ${ua}\nAllow: /$\nAllow: /llms.txt\nDisallow: /`
   ).join('\n\n');
-  const body = `# Murmelbahn, an unofficial GraviTrax course index.
+  const body = `# MarbleRunSim, an unofficial GraviTrax course index.
 # Search engines and answer assistants are welcome. Crawlers that collect
 # training data get the overview in ${url.origin}/llms.txt instead of every course.
 

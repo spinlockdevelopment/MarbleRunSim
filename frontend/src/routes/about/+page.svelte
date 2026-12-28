@@ -12,14 +12,16 @@
   </li>
   <li>
     {m.itIs}
-    <a class="link" href="https://github.com/lfrancke/murmelbahn" rel="noopener">{m.openSource}</a>.
+    <a class="link" href="https://github.com/spinlockdevelopment/MarbleRunSim" rel="noopener">
+      {m.openSource}
+    </a>.
     {m.issue}
   </li>
   <li>
     {m.see}
     <a
       class="link"
-      href="https://github.com/lfrancke/murmelbahn/blob/main/CHANGELOG.md"
+      href="https://github.com/spinlockdevelopment/MarbleRunSim/blob/main/CHANGELOG.md"
       rel="noopener"
     >
       {m.changelog}

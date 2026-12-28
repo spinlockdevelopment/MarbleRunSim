@@ -9,6 +9,8 @@ export const SIZES: Size[] = ['small', 'medium', 'large', 'xl', 'xxl'];
 export interface GenerateParams {
   /** Generator version the link was made with. */
   v?: number;
+  overlap?: boolean;
+  rapier?: boolean;
   inventory: { sets: Record<string, number>; corrections: Record<string, number> };
   required: string[];
   seed?: number;
@@ -18,6 +20,8 @@ export interface GenerateParams {
 }
 
 export interface Suggestion {
+  originalIndex?: number;
+  verified?: import('./scene/replay').Trace[];
   code: string;
   scene: Scene;
   marbles: Marble[];
@@ -98,6 +102,8 @@ export function decodeParams(value: string): GenerateParams | null {
     const p = JSON.parse(fromBase64Url(value)) as GenerateParams;
     if (!p || typeof p !== 'object' || !p.inventory || typeof p.inventory !== 'object') return null;
     return {
+      ...(p.overlap === true ? { overlap: true } : {}),
+      ...(p.rapier === true ? { rapier: true } : {}),
       ...(typeof p.v === 'number' ? { v: p.v } : {}),
       inventory: { sets: p.inventory.sets ?? {}, corrections: p.inventory.corrections ?? {} },
       required: Array.isArray(p.required) ? p.required.map(String) : [],
