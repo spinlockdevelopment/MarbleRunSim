@@ -217,104 +217,111 @@
 
 <header class="head">
   <h1 class="page-title">{m.generate.title}</h1>
-  <p class="page-lead">{m.generate.lead}</p>
 </header>
 
-<form class="sheet form" method="get" onsubmit={generate}>
-  <noscript>
-    <p class="notice">
-      {m.generate.noscript} <a href={localPath('/build', page.data.lang)}>{m.nav.build}</a>
-    </p>
-  </noscript>
-  {#if inv && !hasInventory}
-    <p class="notice">
-      {m.generate.noBoxes} <a href={localPath('/build', page.data.lang)}>{m.generate.addBoxes}</a>
-      {m.generate.thenBack}
-    </p>
-  {/if}
+<details class="options" open={!data.params || !!failure}>
+  <summary>{de ? 'Einstellungen' : 'Generator settings'}</summary>
+  <p class="page-lead">{m.generate.lead}</p>
+  <form class="sheet form" method="get" onsubmit={generate}>
+    <noscript>
+      <p class="notice">
+        {m.generate.noscript} <a href={localPath('/build', page.data.lang)}>{m.nav.build}</a>
+      </p>
+    </noscript>
+    {#if inv && !hasInventory}
+      <p class="notice">
+        {m.generate.noBoxes} <a href={localPath('/build', page.data.lang)}>{m.generate.addBoxes}</a>
+        {m.generate.thenBack}
+      </p>
+    {/if}
 
-  <fieldset>
-    <legend>{m.generate.size}</legend>
-    <div class="sizes">
-      {#each SIZES.map((v) => [v, ...m.generate.sizes[v]]) as [value, label, hint] (value)}
-        <label class="size" class:on={size === value}>
-          <input type="radio" name="size" {value} bind:group={size} />
-          <strong>{label}</strong>
-          <small>{hint}</small>
-        </label>
-      {/each}
-    </div>
-  </fieldset>
-
-  {#if hasInventory}
-    <div class="validation">
-      <label class="physics-only">
-        <input
-          type="checkbox"
-          bind:checked={verify}
-          onchange={(e) => {
-            if (e.currentTarget.checked)
-              required = required.filter((k) => physicsKinds.includes(k));
-          }}
-        />
-        {de ? 'Nur mit Rapier geprüfte Bahnen' : 'Only show tracks that pass Rapier'}
-      </label>
-      <label class="physics-only">
-        <input type="checkbox" disabled={!canStack} bind:checked={overlap} />
-        {de ? 'Überlappende Ebenen' : 'Require overlapping levels'}
-      </label>
-      {#if !canStack}<small>
-          {de
-            ? 'Benötigt vier Grundplatten und zwei große Ebenen.'
-            : 'Requires four baseplates and two large clear levels.'}
-        </small>{/if}
-    </div>
-  {/if}
-  {#if placeable.length}
     <fieldset>
-      <legend>{m.generate.mustInclude} <small>{m.generate.optional}</small></legend>
-      {#if hasInventory}
-        <label class="only-mine">
-          <input type="checkbox" bind:checked={onlyMine} />
-          {m.generate.onlyMine(ownedKinds, placeable.length)}
-        </label>
-      {/if}
-      <div class="chips">
-        {#each shown as p (p.kind)}
-          {@const missing = hasInventory && p.owned === 0}
-          <button
-            type="button"
-            class="chip"
-            class:missing
-            aria-pressed={required.includes(p.kind)}
-            disabled={missing && !required.includes(p.kind)}
-            title={missing ? m.generate.notOwned : undefined}
-            onclick={() => toggle(p.kind)}
-          >
-            {p.label}
-            {#if hasInventory}
-              <span class="count">{missing ? m.generate.notOwnedShort : `×${p.owned}`}</span>
-            {/if}
-          </button>
+      <legend>{m.generate.size}</legend>
+      <div class="sizes">
+        {#each SIZES.map((v) => [v, ...m.generate.sizes[v]]) as [value, label, hint] (value)}
+          <label class="size" class:on={size === value}>
+            <input type="radio" name="size" {value} bind:group={size} />
+            <strong>{label}</strong>
+            <small>{hint}</small>
+          </label>
         {/each}
       </div>
-      {#if requiredMissing.length}
-        <p class="missing-note">
-          {m.generate.requiredMissing(requiredMissing.map((p) => p.label).join(', '))}
-        </p>
-      {/if}
     </fieldset>
-  {/if}
 
-  <div class="actions">
-    <button class="pill primary" type="submit" disabled={!hasInventory || busy}>
-      {busy ? m.generate.generating : result ? m.generate.again : m.generate.go}
-    </button>
     {#if hasInventory}
-      <small>{m.generate.using(boxes)}</small>
+      <div class="validation">
+        <label class="physics-only">
+          <input
+            type="checkbox"
+            bind:checked={verify}
+            onchange={(e) => {
+              if (e.currentTarget.checked)
+                required = required.filter((k) => physicsKinds.includes(k));
+            }}
+          />
+          {de ? 'Nur mit Rapier geprüfte Bahnen' : 'Only show tracks that pass Rapier'}
+        </label>
+        <label class="physics-only">
+          <input type="checkbox" disabled={!canStack} bind:checked={overlap} />
+          {de ? 'Überlappende Ebenen' : 'Require overlapping levels'}
+        </label>
+        {#if !canStack}<small>
+            {de
+              ? 'Benötigt vier Grundplatten und zwei große Ebenen.'
+              : 'Requires four baseplates and two large clear levels.'}
+          </small>{/if}
+      </div>
     {/if}
-  </div>
-</form>
+    {#if placeable.length}
+      <fieldset>
+        <legend>{m.generate.mustInclude} <small>{m.generate.optional}</small></legend>
+        {#if hasInventory}
+          <label class="only-mine">
+            <input type="checkbox" bind:checked={onlyMine} />
+            {m.generate.onlyMine(ownedKinds, placeable.length)}
+          </label>
+        {/if}
+        <div class="chips">
+          {#each shown as p (p.kind)}
+            {@const missing = hasInventory && p.owned === 0}
+            <button
+              type="button"
+              class="chip"
+              class:missing
+              aria-pressed={required.includes(p.kind)}
+              disabled={missing && !required.includes(p.kind)}
+              title={missing ? m.generate.notOwned : undefined}
+              onclick={() => toggle(p.kind)}
+            >
+              {p.label}
+              {#if hasInventory}
+                <span class="count">{missing ? m.generate.notOwnedShort : `×${p.owned}`}</span>
+              {/if}
+            </button>
+          {/each}
+        </div>
+        {#if requiredMissing.length}
+          <p class="missing-note">
+            {m.generate.requiredMissing(requiredMissing.map((p) => p.label).join(', '))}
+          </p>
+        {/if}
+      </fieldset>
+    {/if}
+
+    <div class="actions">
+      <button class="pill primary" type="submit" disabled={!hasInventory || busy}>
+        {busy ? m.generate.generating : result ? m.generate.again : m.generate.go}
+      </button>
+      {#if hasInventory}
+        <small>
+          <a href={localPath('/build', lang)}>
+            {m.nav.build} · {m.common.pieces(Object.values(have).reduce((a, b) => a + b, 0))}
+          </a>
+        </small>
+      {/if}
+    </div>
+  </form>
+</details>
 
 <svelte:head>
   {#if data.params}<meta name="robots" content="noindex" />{/if}
@@ -422,6 +429,15 @@
 {/if}
 
 <style>
+  .options {
+    margin-top: 0.75rem;
+  }
+  .options summary {
+    cursor: pointer;
+    font-weight: 650;
+    padding: 0.65rem 0;
+  }
+
   .validation {
     display: flex;
     flex-wrap: wrap;

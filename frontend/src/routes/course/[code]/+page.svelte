@@ -12,6 +12,14 @@
   import { localPieceName } from '$lib/scene/names';
   let { data } = $props();
   const m = $derived(t(page.data.lang));
+  $effect(() => {
+    if (!data.scene) return;
+    try {
+      localStorage.setItem('marblerun.lastCourse', data.code);
+    } catch {
+      // Private browsing can block storage.
+    }
+  });
   const pieceCount = $derived(
     data.sections.reduce(
       (sum: number, s: { rows: { count: number }[] }) =>
@@ -80,7 +88,7 @@
   </header>
 
   {#if data.scene}
-    <section class="model bleed mt-6" aria-label={m.course.model}>
+    <section id="simulator" class="model bleed mt-6" aria-label={m.course.model}>
       <CourseView data={data.scene} />
     </section>
     <section class="part" id="build">

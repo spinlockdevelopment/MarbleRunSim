@@ -24,18 +24,12 @@
     void path;
     open = false;
   });
-  const allLinks = $derived([
+  const links = $derived([
+    { href: '/', label: 'Simulator' },
     { href: '/courses', label: m.nav.courses },
     { href: '/build', label: m.nav.build },
-    { href: '/generate', label: m.nav.generate },
-    { href: '/pieces', label: m.nav.pieces },
-    { href: '/sets', label: m.nav.sets },
-    { href: '/stats', label: m.nav.stats },
-    { href: '/about', label: m.nav.about }
+    { href: '/pieces', label: m.nav.pieces }
   ]);
-  const links = $derived(
-    allLinks.filter((l) => l.href !== '/generate' || page.data.generatorEnabled !== false)
-  );
 </script>
 
 <header>
@@ -59,7 +53,13 @@
         <li>
           <a
             href={localPath(link.href, lang)}
-            aria-current={path.startsWith(link.href) ? 'page' : undefined}
+            aria-current={(
+              link.href === '/'
+                ? ['/', '/generate', '/manuals'].includes(path)
+                : path.startsWith(link.href)
+            )
+              ? 'page'
+              : undefined}
           >
             {link.label}
           </a>
@@ -160,7 +160,14 @@
   .nav-toggle {
     display: none;
   }
-  @media (max-width: 760px) {
+  @media (max-width: 940px) {
+    nav {
+      column-gap: 0.5rem;
+      min-height: 3.8rem;
+    }
+    .brand {
+      font-size: clamp(1rem, 5vw, 1.35rem);
+    }
     .nav-toggle {
       display: inline-flex;
       align-items: center;

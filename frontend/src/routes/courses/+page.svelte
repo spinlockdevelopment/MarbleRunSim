@@ -12,6 +12,7 @@
   } from '$lib/courses';
   import {
     checkCourse,
+    partLabel,
     loadInventory,
     totalParts,
     type CourseIndex,
@@ -52,7 +53,7 @@
     sort = f.sort;
   });
 
-  /** Only courses buildable ("buildable") or a few pieces short ("almost") with the saved boxes. */
+  // The inventory lives in this browser, so filter across all pages here.
   const mine = $derived(page.url.searchParams.get('mine') ?? '');
   let have = $state<Parts | null>(null);
   let fullIndex = $state<CourseIndex | null>(null);
@@ -102,11 +103,10 @@
     return have ? checkCourse(have, c).missingTotal : null;
   }
 
-  // Filters start folded on narrow screens so the results come first.
+  let failed = $state(false);
   let filtersOpen = $state(false);
 
   onMount(async () => {
-    filtersOpen = window.matchMedia('(min-width: 861px)').matches;
     const inv = loadInventory();
     if (Object.keys(inv.sets).length === 0 && Object.keys(inv.corrections).length === 0) return;
     try {
@@ -119,26 +119,28 @@
         Object.fromEntries(Object.entries(sets).map(([id, s]) => [id, s.content]))
       );
     } catch {
-      have = null;
+      failed = true;
     }
   });
 
   // Filtering by the saved boxes needs every course, so it runs in the browser.
   $effect(() => {
-    if (mine && have && !fullIndex) {
+    if (mine && have && !fullIndex && !failed) {
       fetch('/api/courses/index')
-        .then((r) => r.json() as Promise<CourseIndex>)
+        .then((r) => (r.ok ? (r.json() as Promise<CourseIndex>) : Promise.reject(r.status)))
         .then((index) => (fullIndex = index))
-        .catch(() => (fullIndex = null));
+        .catch(() => (failed = true));
     }
   });
 
   const mineList = $derived.by(() => {
     if (!mine || !have || !fullIndex) return null;
-    const limit = mine === 'almost' ? ALMOST : 0;
+
     return filterCourses(fullIndex.courses, data.filter).filter((c) => {
       const s = short(c);
-      return s !== null && s <= limit;
+      if (s === null) return false;
+      if (mine === 'missing') return s > 0;
+      return mine === 'almost' ? s > 0 && s <= ALMOST : s === 0;
     });
   });
 
@@ -154,7 +156,7 @@
 
 <header class="intro">
   <h1 class="page-title">{m.courses.title}</h1>
-  <p class="page-lead">{m.courses.lead(data.total)}</p>
+  <a href={localPath('/build', lang)}>{m.nav.build} →</a>
 </header>
 
 <div class="layout">
@@ -164,22 +166,53 @@
     action={localPath('/courses', page.data.lang)}
     onsubmit={(e) => (e.preventDefault(), apply())}
   >
+    <div class="tools">
+      <label class="field">
+        <span>{m.courses.q}</span>
+        <input
+          type="search"
+          name="q"
+          bind:value={q}
+          oninput={() => apply(300)}
+          autocomplete="off"
+        />
+      </label>
+      <label class="field">
+        <span>{m.courses.sort}</span>
+        <select name="sort" bind:value={sort} onchange={() => apply()}>
+          <option value="pieces">{m.courses.sortPieces}</option>
+          <option value="height">{m.courses.sortHeight}</option>
+          <option value="newest">{m.courses.sortNewest}</option>
+          <option value="title">{m.courses.sortTitle}</option>
+        </select>
+      </label>
+    </div>
+    {#if failed}<p role="alert">{m.build.indexError}</p>
+    {:else if have}
+      <div class="choices" role="group" aria-label={m.nav.build}>
+        {#each [['', m.courses.all], ['buildable', m.courses.buildableBadge], ['almost', m.courses.almost(ALMOST)], ['missing', lang === 'de' ? 'Fehlende Teile' : 'Missing pieces']] as [value, label] (value)}
+          <button
+            type="button"
+            class="pill"
+            class:primary={mine === value}
+            aria-pressed={mine === value}
+            onclick={() => apply(0, value)}
+          >
+            {label}
+          </button>
+        {/each}
+      </div>
+    {:else}
+      <p class="note">
+        <a href={localPath('/build', lang)}>{m.courses.countBoxes}</a>{m.courses.toFilter}
+      </p>
+    {/if}
     <details bind:open={filtersOpen}>
       <summary class="filters-toggle">
         <h2>{m.courses.filters}</h2>
         {#if filtered}<span class="active">{m.courses.active}</span>{/if}
       </summary>
       <div class="filter-fields">
-        <label class="field">
-          <span>{m.courses.q}</span>
-          <input
-            type="search"
-            name="q"
-            bind:value={q}
-            oninput={() => apply(300)}
-            autocomplete="off"
-          />
-        </label>
         <div class="row">
           <label class="field">
             <span>{m.courses.min}</span>
@@ -273,37 +306,6 @@
             </label>
           {/each}
         </fieldset>
-        <fieldset class="tri">
-          <legend>{m.courses.mine}</legend>
-          {#if have}
-            {#each [['', m.courses.all], ['buildable', m.courses.buildable], ['almost', m.courses.almost(ALMOST)]] as [value, label] (value)}
-              <label>
-                <input
-                  type="radio"
-                  name="mine"
-                  {value}
-                  checked={mine === value}
-                  onchange={() => apply(0, value)}
-                />
-                {label}
-              </label>
-            {/each}
-          {:else}
-            <p class="note">
-              <a href={localPath('/build', page.data.lang)}>{m.courses.countBoxes}</a>{m.courses
-                .toFilter}
-            </p>
-          {/if}
-        </fieldset>
-        <label class="field">
-          <span>{m.courses.sort}</span>
-          <select name="sort" bind:value={sort} onchange={() => apply()}>
-            <option value="pieces">{m.courses.sortPieces}</option>
-            <option value="height">{m.courses.sortHeight}</option>
-            <option value="newest">{m.courses.sortNewest}</option>
-            <option value="title">{m.courses.sortTitle}</option>
-          </select>
-        </label>
         <div class="actions">
           <noscript><button class="pill primary" type="submit">{m.courses.apply}</button></noscript>
           {#if filtered}
@@ -318,7 +320,8 @@
     <h2 id="results-title" class="count">
       {m.courses.count(count, filtered)}
     </h2>
-    {#if mine && have && !fullIndex}
+    {#if mine && failed}<p>{m.build.indexError}</p>
+    {:else if mine && have && !fullIndex}
       <p class="note">{m.courses.checking}</p>
     {:else if list.length === 0}
       <div class="empty sheet">
@@ -329,7 +332,7 @@
       <ul class="cards">
         {#each list as c (c.code)}
           {@const sim = simulationLabel(c, lang)}
-          {@const missing = short(c)}
+          {@const check = have ? checkCourse(have, c) : null}
           <li class="card">
             <a
               class="thumb"
@@ -352,10 +355,8 @@
             </a>
             <p class="meta">{metaLine(c)}</p>
             <p class="marks">
-              {#if missing === 0}
-                <span class="mark circled">{m.courses.buildableBadge}</span>
-              {:else if missing !== null && missing <= ALMOST}
-                <span class="mark short">{m.courses.short(missing)}</span>
+              {#if check?.missingTotal === 0}
+                <span class="ready">{m.courses.buildableBadge}</span>
               {/if}
               {#if sim}
                 <span
@@ -370,6 +371,19 @@
               {#if c.power}<span class="mark tag">Power</span>{/if}
               {#if c.skytrax}<span class="mark tag">SkyTrax</span>{/if}
             </p>
+            {#if check && check.missingTotal > 0}
+              <details class="shortage" class:near={check.missingTotal <= ALMOST}>
+                <summary>{m.courses.short(check.missingTotal)}</summary>
+                <ul>
+                  {#each check.missing as [part, n] (part)}
+                    <li><span>{partLabel(part, lang)}</span><strong>× {n}</strong></li>
+                  {/each}
+                </ul>
+              </details>
+            {/if}
+            <a class="simulate" href={localPath('/course/' + c.code + '#simulator', lang)}>
+              {lang === 'de' ? 'Simulieren' : 'Simulate'} →
+            </a>
           </li>
         {/each}
       </ul>
@@ -395,19 +409,56 @@
 </div>
 
 <style>
-  .layout {
+  .intro,
+  .choices,
+  .shortage li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+  .choices {
+    justify-content: flex-start;
+    margin-top: 1rem;
+  }
+  .tools {
     display: grid;
-    grid-template-columns: 17rem minmax(0, 1fr);
-    gap: clamp(1.5rem, 3vw, 3rem);
-    margin-top: 2.5rem;
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr) minmax(9rem, 15rem);
+    gap: 1rem;
   }
   .filters {
-    min-width: 0;
-    padding-top: 0.3rem;
-    position: sticky;
-    top: 1rem;
+    margin-top: 1rem;
   }
+  .filter-fields {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  }
+  .shortage summary,
+  .ready {
+    font-weight: 700;
+    cursor: pointer;
+    color: var(--color-error);
+  }
+  .shortage.near summary {
+    color: #885000;
+  }
+  .shortage li {
+    padding: 0.3rem 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .ready {
+    color: var(--color-success);
+    cursor: default;
+  }
+  .simulate {
+    margin-top: 0.5rem;
+    font-weight: 650;
+    justify-self: start;
+  }
+  .field {
+    min-width: 0;
+  }
+
   .filter-fields {
     display: grid;
     gap: 0.9rem;
@@ -559,8 +610,7 @@
     font-weight: 600;
   }
   .mark.ok::before,
-  .mark.some::before,
-  .mark.short::before {
+  .mark.some::before {
     content: '';
     display: inline-block;
     width: 0.55rem;
@@ -571,17 +621,6 @@
   }
   .mark.some::before {
     background: #f0b33c;
-  }
-  .mark.short {
-    color: var(--color-ink);
-  }
-  .mark.short::before {
-    background: var(--color-brass);
-  }
-  .mark.circled {
-    margin: 0.15rem 0.5rem 0.15rem 0.45rem;
-    color: var(--color-ink);
-    font-weight: 700;
   }
   .mark.tag {
     padding: 0 0.35rem;
@@ -608,12 +647,12 @@
   .more {
     margin-top: 1rem;
   }
-  @media (max-width: 860px) {
-    .layout {
+  @media (max-width: 560px) {
+    .tools {
       grid-template-columns: 1fr;
     }
-    .filters {
-      position: static;
+    .cards {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

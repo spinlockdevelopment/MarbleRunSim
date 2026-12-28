@@ -41,7 +41,7 @@ Use rustfmt and Prettier. Write imperative commit subjects.
 - `./run-local.sh`
 - `cargo test --locked -p murmelbahn-web api::generate`
 - `cd frontend && npm run check && npm run lint && npm run test:unit -- --run`
-- `cd frontend && node e2e/physics.mjs` with local servers and Chrome running.
+- `cd frontend && node e2e/collection.mjs && node e2e/physics.mjs` with local servers and Chrome running.
 
 ## Architecture & Layout
 Rust proposes layouts. The browser worker checks candidates and sends passing traces to CourseView.
@@ -62,6 +62,7 @@ Rust proposes layouts. The browser worker checks candidates and sends passing tr
 - Join Rust cannon release routes before Rapier playback. Otherwise the loaded marble launches twice. 2026-12-27
 
 ## Next
+- P1 — Support custom pieces in the catalogue and collection. A low-filament tower eight units high is one rigid part. Check fit at a single support location before counting a substitution.
 - P2 — Compare estimated physics settings with measured runs on the physical set.
 - P3 — confirm: define ## Done (merge? deploy command?)
 <!-- lean-and-mean: review -->

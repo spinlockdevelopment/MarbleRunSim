@@ -1,0 +1,98 @@
+import puppeteer from 'puppeteer-core';
+import assert from 'node:assert/strict';
+const browser = await puppeteer.launch({
+  executablePath:
+    process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  pipe: true,
+  headless: true,
+  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader']
+});
+try {
+  const p = await browser.newPage();
+  const errors = [];
+  p.on('pageerror', (e) => {
+    console.log(e.message);
+    errors.push(e.message);
+  });
+  p.on('console', (m) => {
+    if (m.type() === 'error') console.log(m.text());
+  });
+  const origin = process.env.ORIGIN ?? 'http://127.0.0.1:5173';
+  const open = async (path) => {
+    await p.goto(origin + path);
+    await p.waitForSelector('.nav-toggle');
+  };
+  const fits = async () =>
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), p.url());
+  await p.setViewport({ width: 390, height: 844 });
+  await open('/build');
+  await p.select('.boxes select', 'starter_xxl');
+  await p.click('.boxes .add-part button');
+  await p.select('.corrections select', 'Cannon');
+  await p.click('.corrections .add-part button');
+  await p.waitForSelector('.big-number');
+  await fits();
+  await open('/build');
+  assert.equal(await p.$eval('.boxes output', (el) => el.textContent), '1');
+  assert.equal(await p.$eval('.corrections output', (el) => el.textContent), '+1');
+  if (process.env.SCREEN_DIR)
+    await p.screenshot({ path: process.env.SCREEN_DIR + '/collection.png' });
+  const courses = [1, 3, 7].map((n, i) => ({
+    code: 'TEST' + i,
+    title: 'Course ' + i,
+    pieces: n,
+    parts: { Cannon: n }
+  }));
+  await p.setRequestInterception(true);
+  p.on('request', (request) => {
+    if (request.url().includes('/course/TEST')) return request.respond({ status: 204 });
+    if (request.url().endsWith('/api/courses/index'))
+      return request.respond({
+        contentType: 'application/json',
+        body: JSON.stringify({ courses, version: 1 })
+      });
+    return request.continue();
+  });
+  await open('/courses?mine=almost');
+  await p.waitForSelector('.shortage');
+  await fits();
+  const titles = () => p.$$eval('.cards .title', (els) => els.map((el) => el.textContent.trim()));
+  assert.deepEqual(await titles(), ['Course 1']);
+  await p.click('.shortage summary');
+  assert.match(await p.$eval('.shortage li', (el) => el.textContent), /Cannon.*1/i);
+  await p.click('.choices button:nth-child(4)');
+  await p.waitForSelector('.card:nth-child(2)');
+  assert.deepEqual(await titles(), ['Course 2', 'Course 1']);
+  await p.click('.choices button:nth-child(2)');
+  await p.waitForSelector('.ready');
+  assert.deepEqual(await titles(), ['Course 0']);
+  await open('/build');
+  await p.click('.corrections .stepper button:last-child');
+  await p.waitForFunction(
+    () => document.querySelector('.corrections output')?.textContent === '+2'
+  );
+  await open('/courses?mine=buildable');
+  await p.waitForSelector('.card:nth-child(2) .ready');
+  assert.deepEqual(await titles(), ['Course 1', 'Course 0']);
+  await open('/');
+  await p.waitForFunction(() => document.querySelector('.timeline')?.valueAsNumber > 0, {
+    timeout: 60000
+  });
+  assert.match(await p.$eval('[data-physics]', (el) => el.textContent), /3\/3/);
+  await fits();
+  if (process.env.SCREEN_DIR) await p.screenshot({ path: process.env.SCREEN_DIR + '/mobile.png' });
+  await p.setViewport({ width: 1350, height: 900 });
+  await fits();
+  if (process.env.SCREEN_DIR) await p.screenshot({ path: process.env.SCREEN_DIR + '/desktop.png' });
+  assert.equal(await p.$eval('aside .stock', (el) => el.textContent), '246 pieces');
+  await p.click('aside input[type=checkbox]');
+  const requested = p.waitForRequest((r) => r.url().endsWith('/api/generate'));
+  await p.click('aside button.primary');
+  const params = JSON.parse((await requested).postData());
+  assert.equal(params.overlap, true);
+  assert.equal(params.inventory.corrections.Cannon, 3);
+  assert.deepEqual(errors, []);
+  console.log('Collection, filters and simulator verified');
+} finally {
+  await browser.close();
+}

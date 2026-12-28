@@ -8,6 +8,14 @@ Install Node.js 22 or newer, Rust 1.95 or newer, Python 3 and PostgreSQL with it
 
 Open [MarbleRunSim](http://127.0.0.1:5173) or [generate a track](http://127.0.0.1:5173/generate). The API listens on loopback port 18080. Ctrl+C stops the development servers. Stop the local database separately with `pg_ctl -D "$PWD/.local/db" stop`.
 
+## Collection and courses
+
+The simulator starts with Starter XXL track H. Choose a manual track or open a saved course by code. The homepage remembers the last saved course you viewed in this browser.
+
+In [My Collection](http://127.0.0.1:5173/build), add sets and loose pieces. Use **All pieces** to subtract lost pieces or restore them later. The browser saves changes locally. **Share & back up** exports the collection or moves a copy to another device.
+
+[Courses](http://127.0.0.1:5173/courses) searches the local course cache. **Can build** shows courses with no shortages. **Missing 1–3** excludes buildable courses. **Missing pieces** includes every shortage. Expand the count on a course to see quantities by piece.
+
 ## Camera and playback
 
 Open a course or generated suggestion. Drag to pan, right-drag to rotate and scroll over the focused viewer to zoom. Choose Orbit, Overhead, Isometric or Follow marble from Camera. In Follow mode, choose a marble in the list to prioritize it while it is moving. Scrubbing pauses playback. Press play to resume at the selected speed. Route preview follows the computed paths at a scaled constant speed. Compatible courses also offer Rapier 3D.
@@ -24,7 +32,7 @@ The browser worker runs a shared Rapier world at 480 Hz and records positions at
 
 Scale, friction, damping, release speeds and channel profiles are estimates. Support columns and raised plate ribs have simplified colliders. Baseplates and the inside of the finish basin are cosmetic. Switches and the cannon are event-driven approximations. A physical comparison needs timed runs and measured dimensions. Change **Launch speed** to rerun the physics. Playback speed only changes the replay.
 
-From `frontend`, run `npm run test:unit -- --run physics.spec.ts manual-h.spec.ts` for the physics regression tests. With the dev server running, use `node e2e/physics.mjs` for the Chrome tests. Set CHROME_PATH if Chrome is installed outside the standard macOS location.
+From `frontend`, run `npm run test:unit -- --run physics.spec.ts manual-h.spec.ts` for the physics regression tests. With the dev server running, use `node e2e/collection.mjs` and `node e2e/physics.mjs` for the Chrome tests. Set CHROME_PATH if Chrome is installed outside the standard macOS location.
 
 ## Upstream reference
 

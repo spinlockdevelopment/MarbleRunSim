@@ -11,9 +11,9 @@ export function buildLlmsTxt(origin: string): string {
 
 Addresses are in English. The German version of a page is at the same address under ${origin}/de, for example ${origin}/de/courses.
 
-- [Home and course lookup](${origin}/)
-- [Courses](${origin}/courses): every saved course, with filters by size, plates, pieces and your boxes.
-- [What can I build?](${origin}/build): enter the sets you own to find the courses you can build.
+- [Simulator and course lookup](${origin}/)
+- [Courses](${origin}/courses): every saved course, with filters by size, plates, pieces and buildability.
+- [My Collection](${origin}/build): enter your sets and extra pieces to find the courses you can build.
 - [Generate](${origin}/generate): new courses from the sets you own, checked in a marble simulation.
 - [Pieces](${origin}/pieces): every piece and the courses that use it.
 - [Sets](${origin}/sets): every set and its pieces.

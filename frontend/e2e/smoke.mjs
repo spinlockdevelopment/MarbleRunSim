@@ -281,9 +281,9 @@ console.log('German');
     const lang = await page.evaluate(() => document.documentElement.lang);
     check('home de: html lang is de', lang === 'de', lang);
     const h1 = await text(page, 'h1');
-    check('home de: German headline', /GraviTrax-Bahn nachschlagen/.test(h1), h1);
+    check('home de: German headline', /Simulator/.test(h1), h1);
     const nav = await text(page, 'header nav');
-    check('home de: German navigation', /Was kann ich bauen\?/.test(nav), nav.slice(0, 120));
+    check('home de: German navigation', /Meine Sammlung/.test(nav), nav.slice(0, 120));
   });
   await bothWidths(
     'course de',
@@ -497,9 +497,10 @@ console.log('generate');
         mine.some((c) => c.text === 'Curve ×84') && !mine.some((c) => c.off),
         JSON.stringify(mine)
       );
+      await page.click('.options summary');
       await page.click('.only-mine input');
       const all = await chips();
-      const cascade = all.find((c) => c.text?.endsWith('not in your boxes'));
+      const cascade = all.find((c) => c.text?.endsWith('not in your collection'));
       check(
         'generate: unowned pieces shown dimmed when the filter is off',
         all.length === mine.length + 1 && !!cascade && cascade.off,
@@ -700,6 +701,7 @@ console.log('languages, on the running server');
   );
   await page.goto(`${origin}/de/courses?max=100`, { waitUntil: 'load' });
   await settle();
+  await page.click('.filters-toggle');
   await page.type('input[name=min]', '5');
   await new Promise((r) => setTimeout(r, 1500));
   check(
@@ -714,7 +716,7 @@ console.log('languages, on the running server');
     at().startsWith('/courses?') && at().includes('min=5') && at().includes('max=100'),
     at()
   );
-  await page.click('#primary-links a[href="/sets"]');
+  await page.click('footer a[href="/sets"]');
   await settle();
   await page.reload({ waitUntil: 'load' });
   check('browser: English stays chosen', at() === '/sets', at());
@@ -780,6 +782,7 @@ console.log('languages, on the running server');
   const pc = await device('en-GB', JSON.stringify(mine));
   await pc.p.goto(`${origin}/build`, { waitUntil: 'load' });
   await settle();
+  await press(pc.p, '.results details:last-child summary');
   await press(pc.p, '.share > button');
   const link = `${origin}/build#boxes=1;ext_tunnel,starter_xxl*2;Curve-3`;
   check('share: a QR code is drawn', (await pc.p.$('.qr svg path')) !== null);

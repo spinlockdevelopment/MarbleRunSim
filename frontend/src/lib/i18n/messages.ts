@@ -15,7 +15,7 @@ const en = {
     primary: 'Primary',
     skip: 'Skip to content',
     courses: 'Courses',
-    build: 'What can I build?',
+    build: 'My Collection',
     generate: 'Generate',
     pieces: 'Pieces',
     sets: 'Sets',
@@ -45,7 +45,7 @@ const en = {
     savedLink: (n: number) => `Browse all ${n} saved courses`,
     caption: 'Open the course for camera controls and slow motion.',
     pathsLabel: 'What you can do here',
-    path1Title: 'Count your boxes',
+    path1Title: 'Add your sets or pieces',
     path1Text: 'See which saved courses you can build now, and which are a few pieces short.',
     path2Title: 'Build it step by step',
     path2Text: 'Plates first, then each piece in order, with the stackers it stands on.',
@@ -304,10 +304,10 @@ const en = {
     connectors: 'Connectors'
   },
   can: {
-    countBoxes: 'Count your boxes',
+    countBoxes: 'Add your sets or pieces',
     toSee: ' to see whether you can build this course.',
-    yes: 'You can build this course with your boxes.',
-    short: (n: number) => `With your boxes you are ${n} ${plural(n, 'piece', 'pieces')} short:`,
+    yes: 'You have all the pieces for this course.',
+    short: (n: number) => `You are ${n} ${plural(n, 'piece', 'pieces')} short:`,
     more: (n: number) => ` and ${n} more kinds of piece`,
     help: 'Which box would help most?'
   },
@@ -394,20 +394,19 @@ const en = {
     description: 'About the MarbleRunSim GraviTrax course index.'
   },
   build: {
-    kicker: 'My boxes',
-    title: 'What can I build?',
-    lead: 'Count the boxes you own. Every saved course you can build shows up here, and so do the ones a few pieces short. Your list stays in this browser.',
-    boxes: 'Boxes',
+    kicker: 'My Collection',
+    title: 'My Collection',
+    lead: 'Add your sets and loose pieces. Changes are saved in this browser.',
+    boxes: 'My sets',
     summary: (boxes: number, pieces: number) =>
-      `${boxes} ${plural(boxes, 'box', 'boxes')}, ${pieces} pieces`,
-    find: 'Find a box',
+      `${boxes} ${plural(boxes, 'set', 'sets')}, ${pieces} pieces`,
+    find: 'Find a set',
     howMany: (name: string) => `How many of ${name}`,
     oneLess: (name: string) => `One less ${name}`,
     oneMore: (name: string) => `One more ${name}`,
     noMatch: (q: string) => `No box matches “${q}”.`,
-    corrections: 'Lost or extra pieces',
-    correctionsText:
-      'Adjust single pieces on top of your boxes, for example a lost curve or a second cannon.',
+    corrections: 'Extra pieces',
+    correctionsText: 'Add loose pieces here. To remove a lost piece, open All pieces below.',
     correctionFor: (name: string) => `Correction for ${name}`,
     fewer: 'One fewer',
     oneMoreShort: 'One more',
@@ -425,9 +424,9 @@ const en = {
     sharePrivacy: 'Your boxes are in the link itself. Nothing is stored on our server.',
     shareIncoming: 'Boxes from another device',
     shareContains: (boxes: number, corrections: number) =>
-      `The link holds ${boxes} ${plural(boxes, 'box', 'boxes')}${corrections ? ` and ${corrections} ${plural(corrections, 'correction', 'corrections')} for single pieces` : ''}.`,
+      `The link holds ${boxes} ${plural(boxes, 'set', 'sets')}${corrections ? ` and ${corrections} ${plural(corrections, 'correction', 'corrections')} for single pieces` : ''}.`,
     shareHave: (boxes: number) =>
-      `This device already has ${boxes} ${plural(boxes, 'box', 'boxes')}.`,
+      `This device already has ${boxes} ${plural(boxes, 'set', 'sets')}.`,
     shareTake: 'Use these boxes',
     shareReplace: 'Replace my boxes',
     shareAdd: 'Add to my boxes',
@@ -459,12 +458,12 @@ const en = {
       'Enter the GraviTrax boxes you own to see which saved courses you can build and which are a few pieces short.'
   },
   generate: {
-    title: 'A new course from your boxes',
+    title: 'Generate a run',
     lead: 'Choose your pieces and size. Rapier checks every starting marble at 0.32 m/s and rejects runs that fall, stall or miss the finish. Real tracks may need adjustments.',
     noscript:
-      'Generating uses the boxes you counted on What can I build?, which this browser keeps for you. That needs JavaScript.',
-    noBoxes: 'You have not counted any boxes yet.',
-    addBoxes: 'Add your boxes',
+      'Generating uses the boxes you added to My Collection, which this browser keeps for you. That needs JavaScript.',
+    noBoxes: 'Your collection is empty.',
+    addBoxes: 'Add sets or pieces',
     thenBack: 'first, then come back.',
     size: 'Size',
     sizes: {
@@ -476,16 +475,16 @@ const en = {
     } as Record<string, [string, string]>,
     mustInclude: 'Must include',
     optional: '(optional)',
-    onlyMine: (owned: number, all: number) => `Only pieces in my boxes (${owned} of ${all})`,
-    notOwned: 'Not in your boxes',
-    notOwnedShort: 'not in your boxes',
+    onlyMine: (owned: number, all: number) => `Only pieces in my collection (${owned} of ${all})`,
+    notOwned: 'Not in your collection',
+    notOwnedShort: 'not in your collection',
     requiredMissing: (pieces: string) =>
-      `Not in your boxes: ${pieces}. Add the box that has it on What can I build?, or drop it here.`,
+      `Not in your collection: ${pieces}. Update My Collection or remove the requirement.`,
     workingBig: 'Generating a big course from your boxes. This takes a few seconds…',
     generating: 'Generating…',
     again: 'Generate new ones',
     go: 'Generate',
-    using: (n: number) => `Using ${n} ${plural(n, 'box', 'boxes')} from What can I build?`,
+    using: (n: number) => `Using ${n} ${plural(n, 'box', 'boxes')} from My Collection`,
     working: 'Generating courses from your boxes…',
     olderVersion:
       'This link was made with an older version of the generator, so it now shows different courses.',
@@ -514,7 +513,7 @@ const en = {
       'Generate a new GraviTrax course from the boxes you own, checked in our simulation, with building instructions.'
   },
   courses: {
-    title: 'All saved courses',
+    title: 'Courses',
     lead: (n: number) =>
       `${n} courses. Narrow them down by size, plates and pieces, or show only the ones your boxes can build.`,
     filters: 'Filters',
@@ -534,8 +533,8 @@ const en = {
     mine: 'With your boxes',
     all: 'All courses',
     buildable: 'Buildable',
-    almost: (n: number) => `Up to ${n} pieces short`,
-    countBoxes: 'Count your boxes',
+    almost: (n: number) => `Missing 1–${n}`,
+    countBoxes: 'Add your sets or pieces',
     toFilter: ' to filter by what you can build.',
     sort: 'Sort by',
     sortPieces: 'Most pieces',
@@ -549,7 +548,7 @@ const en = {
     checking: 'Checking every course against your boxes…',
     noMatch: 'No course matches these filters.',
     showAll: 'Show all courses',
-    buildableBadge: 'Buildable with your boxes',
+    buildableBadge: 'Can build',
     short: (n: number) => `${n} ${plural(n, 'piece', 'pieces')} short`,
     more: 'Show more',
     pages: 'Pages',
@@ -587,7 +586,7 @@ const de: Messages = {
     primary: 'Hauptmenü',
     skip: 'Zum Inhalt springen',
     courses: 'Bahnen',
-    build: 'Was kann ich bauen?',
+    build: 'Meine Sammlung',
     generate: 'Erzeugen',
     pieces: 'Bauteile',
     sets: 'Sets',
@@ -616,7 +615,7 @@ const de: Messages = {
     savedLink: (n: number) => `Alle ${n} gespeicherten Bahnen ansehen`,
     caption: 'Öffne die Bahn für Kamerasteuerung und Zeitlupe.',
     pathsLabel: 'Was du hier tun kannst',
-    path1Title: 'Zähl deine Kästen',
+    path1Title: 'Sets oder Teile hinzufügen',
     path1Text:
       'Sieh, welche gespeicherten Bahnen du jetzt bauen kannst und bei welchen nur wenige Teile fehlen.',
     path2Title: 'Schritt für Schritt bauen',
@@ -873,7 +872,7 @@ const de: Messages = {
     connectors: 'Verbinder'
   },
   can: {
-    countBoxes: 'Zähl deine Kästen',
+    countBoxes: 'Sets oder Teile hinzufügen',
     toSee: ', um zu sehen, ob du diese Bahn bauen kannst.',
     yes: 'Diese Bahn kannst du mit deinen Kästen bauen.',
     short: (n) =>
@@ -966,19 +965,19 @@ const de: Messages = {
     description: 'Über MarbleRunSim, das Verzeichnis von GraviTrax-Bahnen.'
   },
   build: {
-    kicker: 'Meine Kästen',
-    title: 'Was kann ich bauen?',
-    lead: 'Zähl die Kästen, die du hast. Hier erscheint jede gespeicherte Bahn, die du bauen kannst, und auch die, bei denen nur wenige Teile fehlen. Deine Liste bleibt in diesem Browser.',
-    boxes: 'Kästen',
+    kicker: 'Meine Sammlung',
+    title: 'Meine Sammlung',
+    lead: 'Füge Sets und Einzelteile hinzu. Änderungen werden in diesem Browser gespeichert.',
+    boxes: 'Meine Sets',
     summary: (boxes, pieces) => `${boxes} ${plural(boxes, 'Kasten', 'Kästen')}, ${pieces} Teile`,
     find: 'Kasten suchen',
     howMany: (name) => `Wie viele ${name}`,
     oneLess: (name) => `Einen ${name} weniger`,
     oneMore: (name) => `Einen ${name} mehr`,
     noMatch: (q) => `Kein Kasten passt zu „${q}“.`,
-    corrections: 'Verlorene oder zusätzliche Teile',
+    corrections: 'Zusätzliche Teile',
     correctionsText:
-      'Passe einzelne Teile zusätzlich zu deinen Kästen an, zum Beispiel eine verlorene Kurve oder eine zweite Kanone.',
+      'Füge Einzelteile hinzu. Verlorene Teile kannst du unter „Alle Teile“ abziehen.',
     correctionFor: (name) => `Anpassung für ${name}`,
     fewer: 'Eins weniger',
     oneMoreShort: 'Eins mehr',
@@ -1000,7 +999,7 @@ const de: Messages = {
     shareHave: (boxes) =>
       `Auf diesem Gerät ${plural(boxes, 'ist', 'sind')} schon ${boxes} ${plural(boxes, 'Kasten', 'Kästen')}.`,
     shareTake: 'Übernehmen',
-    shareReplace: 'Meine Kästen ersetzen',
+    shareReplace: 'Meine Sammlung ersetzen',
     shareAdd: 'Zu meinen dazuzählen',
     shareIgnore: 'Nicht übernehmen',
     shareTaken: 'Fertig, die Kästen sind jetzt auf diesem Gerät.',
@@ -1030,10 +1029,10 @@ const de: Messages = {
       'Gib an, welche GraviTrax-Kästen du hast, und sieh, welche gespeicherten Bahnen du bauen kannst und wo nur wenige Teile fehlen.'
   },
   generate: {
-    title: 'Eine neue Bahn aus deinen Kästen',
+    title: 'Bahn erstellen',
     lead: 'Wähle Teile und Größe. Rapier prüft jede Startkugel bei 0,32 m/s. Auf dem Tisch können Anpassungen nötig sein.',
     noscript:
-      'Zum Erzeugen braucht es die Kästen, die du unter „Was kann ich bauen?“ gezählt hast und die dieser Browser speichert. Dafür ist JavaScript nötig.',
+      'Zum Erzeugen braucht es die Kästen, die du unter „Meine Sammlung“ gezählt hast und die dieser Browser speichert. Dafür ist JavaScript nötig.',
     noBoxes: 'Du hast noch keine Kästen gezählt.',
     addBoxes: 'Füg zuerst deine Kästen hinzu',
     thenBack: 'und komm dann zurück.',
@@ -1051,12 +1050,12 @@ const de: Messages = {
     notOwned: 'Nicht in deinen Kästen',
     notOwnedShort: 'nicht in deinen Kästen',
     requiredMissing: (pieces: string) =>
-      `Nicht in deinen Kästen: ${pieces}. Füg den Kasten mit diesem Teil unter Was kann ich bauen? hinzu oder wähl es hier ab.`,
+      `Nicht in deinen Kästen: ${pieces}. Füg den Kasten mit diesem Teil unter Meine Sammlung hinzu oder wähl es hier ab.`,
     workingBig: 'Eine große Bahn aus deinen Kästen wird erzeugt. Das dauert ein paar Sekunden…',
     generating: 'Wird erzeugt…',
     again: 'Neue erzeugen',
     go: 'Erzeugen',
-    using: (n) => `Mit ${n} ${plural(n, 'Kasten', 'Kästen')} aus „Was kann ich bauen?“`,
+    using: (n) => `Mit ${n} ${plural(n, 'Kasten', 'Kästen')} aus „Meine Sammlung“`,
     working: 'Bahnen aus deinen Kästen werden erzeugt…',
     olderVersion:
       'Dieser Link stammt von einer älteren Version des Generators, deshalb zeigt er jetzt andere Bahnen.',
@@ -1085,7 +1084,7 @@ const de: Messages = {
       'Erzeuge eine neue GraviTrax-Bahn aus deinen Kästen, in unserer Simulation geprüft, mit Bauanleitung.'
   },
   courses: {
-    title: 'Alle gespeicherten Bahnen',
+    title: 'Bahnen',
     lead: (n) =>
       `${n} Bahnen. Grenze sie nach Größe, Grundplatten und Bauteilen ein, oder zeig nur die, die du mit deinen Kästen bauen kannst.`,
     filters: 'Filter',
@@ -1105,8 +1104,8 @@ const de: Messages = {
     mine: 'Mit deinen Kästen',
     all: 'Alle Bahnen',
     buildable: 'Baubar',
-    almost: (n) => `Höchstens ${n} Teile fehlen`,
-    countBoxes: 'Zähl deine Kästen',
+    almost: (n) => `1–${n} Teile fehlen`,
+    countBoxes: 'Sets oder Teile hinzufügen',
     toFilter: ', um nach dem zu filtern, was du bauen kannst.',
     sort: 'Sortieren nach',
     sortPieces: 'Meiste Teile',
@@ -1120,7 +1119,7 @@ const de: Messages = {
     checking: 'Jede Bahn wird mit deinen Kästen verglichen…',
     noMatch: 'Keine Bahn passt zu diesen Filtern.',
     showAll: 'Alle Bahnen zeigen',
-    buildableBadge: 'Mit deinen Kästen baubar',
+    buildableBadge: 'Baubar',
     short: (n) => `${n} ${plural(n, 'Teil fehlt', 'Teile fehlen')}`,
     more: 'Mehr zeigen',
     pages: 'Seiten',

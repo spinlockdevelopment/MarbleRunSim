@@ -12,7 +12,6 @@
     saveInventory,
     totalParts,
     type CourseIndex,
-    type IndexedCourse,
     type Inventory
   } from '$lib/inventory';
   import {
@@ -21,7 +20,6 @@
     inventoryHash,
     sameInventory
   } from '$lib/share-inventory';
-  import { simulationLabel } from '$lib/courses';
   import { groupSets } from '$lib/sets';
   import { page } from '$app/state';
   import { t } from '$lib/i18n/messages';
@@ -38,52 +36,31 @@
   let loaded = $state(false);
   let index = $state<CourseIndex | null>(null);
   let indexError = $state(false);
-  let filter = $state('');
-  let tab = $state<'buildable' | 'almost' | 'next'>('buildable');
-  let importError = $state('');
-  let onlyRunning = $state(false);
 
+  let importError = $state('');
+  const de = $derived(lang === 'de');
   const contents = $derived(Object.fromEntries(data.sets.map((s) => [s.id, s.content])));
   const names = $derived(Object.fromEntries(data.sets.map((s) => [s.id, s.name])));
   const have = $derived(totalParts(inv, contents));
   const ownedPieces = $derived(Object.values(have).reduce((a, b) => a + b, 0));
   const ownedBoxes = $derived(Object.values(inv.sets).reduce((a, b) => a + b, 0));
   const result = $derived(index ? checkAll(have, index, MAX_MISSING) : null);
-  /** The buildable or almost buildable courses on show. */
-  const listed = $derived.by(() => {
-    if (!result || tab === 'next') return [];
-    const all = tab === 'buildable' ? result.buildable : result.almost;
-    return onlyRunning ? all.filter((c) => c.course.complete) : all;
-  });
   const next = $derived(index && ownedBoxes > 0 ? bestNextSets(inv, contents, index, 6) : []);
   const allParts = $derived(
     [...new Set(data.sets.flatMap((s) => Object.keys(s.content)))].sort((a, b) =>
       label(a).localeCompare(label(b))
     )
   );
-  // Boxes owned when the page loads come first. The grouping is fixed at
-  // load so rows do not jump while counting.
-  let ownedAtLoad = $state<string[]>([]);
   const groups = $derived.by(() => {
-    const q = filter.trim().toLowerCase();
-    const match = (s: (typeof data.sets)[number]) =>
-      !q ||
-      s.name.toLowerCase().includes(q) ||
-      s.english.toLowerCase().includes(q) ||
-      s.german?.toLowerCase().includes(q);
-    const owned = data.sets.filter((s) => ownedAtLoad.includes(s.id) && match(s));
-    const rest = data.sets.filter((s) => !ownedAtLoad.includes(s.id) && match(s));
-    return [
-      ...(owned.length ? [{ category: m.sets.yourBoxes, sets: owned }] : []),
-      ...groupSets(rest)
-    ];
+    return groupSets(data.sets);
   });
+  let setId = $state('');
   let newPart = $state('');
 
   onMount(() => {
     inv = loadInventory();
     loaded = true;
-    ownedAtLoad = Object.keys(inv.sets);
+
     readShared();
     window.addEventListener('hashchange', readShared);
     fetch('/api/courses/index')
@@ -100,9 +77,7 @@
   /** An inventory someone shared through the address, until the visitor decides. */
   let shared = $state<Inventory | null>(null);
   let sharedNote = $state('');
-  const sharedBoxes = $derived(
-    shared ? Object.values(shared.sets).reduce((a, b) => a + b, 0) : 0
-  );
+  const sharedBoxes = $derived(shared ? Object.values(shared.sets).reduce((a, b) => a + b, 0) : 0);
   const sharedCorrections = $derived(shared ? Object.keys(shared.corrections).length : 0);
   const empty = $derived(ownedBoxes === 0 && Object.keys(inv.corrections).length === 0);
 
@@ -126,7 +101,7 @@
     if (!shared) return;
     const incoming = $state.snapshot(shared);
     inv = add ? addInventories($state.snapshot(inv), incoming) : incoming;
-    ownedAtLoad = Object.keys(inv.sets);
+
     sharedNote = m.build.shareTaken;
     dropHash();
   }
@@ -188,16 +163,6 @@
   }
 </script>
 
-{#snippet outcome(course: IndexedCourse)}
-  {@const sim = simulationLabel(course, lang)}
-  {#if sim}
-    <span class="sim">
-      <span class="dot" class:ok={sim.result === 'all'} class:some={sim.result === 'some'}></span>
-      {sim.text}
-    </span>
-  {/if}
-{/snippet}
-
 <header class="intro">
   <h1 class="page-title">{m.build.title}</h1>
   <p class="page-lead">{m.build.lead}</p>
@@ -231,16 +196,35 @@
       <h2 id="boxes-title">{m.build.boxes}</h2>
       <p class="summary">{m.build.summary(ownedBoxes, ownedPieces)}</p>
     </div>
-    <label class="search">
-      <span class="sr-only">{m.build.find}</span>
-      <input type="search" placeholder={m.build.find} bind:value={filter} />
-    </label>
+    <div class="add-part">
+      <label>
+        <span class="sr-only">{m.build.find}</span>
+        <select bind:value={setId}>
+          <option value="">{de ? 'Set wählen…' : 'Choose a set…'}</option>
+          {#each groups as group (group.category)}
+            <optgroup label={m.sets.categories[group.category] ?? group.category}>
+              {#each group.sets as set (set.id)}
+                <option value={set.id}>{set.name} · {set.pieces}</option>
+              {/each}
+            </optgroup>
+          {/each}
+        </select>
+      </label>
+      <button
+        type="button"
+        disabled={!setId}
+        onclick={() => {
+          setCount(setId, (inv.sets[setId] ?? 0) + 1);
+          setId = '';
+        }}
+      >
+        {m.build.add}
+      </button>
+    </div>
     <ul class="set-list">
-      {#each groups as g (g.category)}
-        <li class="group" aria-hidden="true">{m.sets.categories[g.category] ?? g.category}</li>
-        {#each g.sets as s (s.id)}
-        {@const n = inv.sets[s.id] ?? 0}
-        <li class:owned={n > 0}>
+      {#each data.sets.filter((s) => inv.sets[s.id]) as s (s.id)}
+        {@const n = inv.sets[s.id]}
+        <li>
           <div class="set-name">
             <span>{s.name}</span>
             <small>{m.common.pieces(s.pieces)}</small>
@@ -250,62 +234,133 @@
               type="button"
               aria-label={m.build.oneLess(s.name)}
               disabled={n === 0}
-              onclick={() => setCount(s.id, n - 1)}>−</button
+              onclick={() => setCount(s.id, n - 1)}
             >
+              −
+            </button>
             <output aria-live="polite">{n}</output>
-            <button type="button" aria-label={m.build.oneMore(s.name)} onclick={() => setCount(s.id, n + 1)}
-              >+</button
+            <button
+              type="button"
+              aria-label={m.build.oneMore(s.name)}
+              onclick={() => setCount(s.id, n + 1)}
             >
+              +
+            </button>
           </div>
         </li>
-        {/each}
-      {:else}
-        <li class="empty">{m.build.noMatch(filter)}</li>
       {/each}
     </ul>
-
-    <details class="corrections">
-      <summary>{m.build.corrections}</summary>
-      <p>{m.build.correctionsText}</p>
-      {#each Object.entries(inv.corrections) as [part, n] (part)}
-        <div class="correction">
-          <span>{label(part)}</span>
-          <div class="stepper" role="group" aria-label={m.build.correctionFor(label(part))}>
-            <button type="button" aria-label={m.build.fewer} onclick={() => correct(part, n - 1)}>−</button>
-            <output>{n > 0 ? `+${n}` : n}</output>
-            <button type="button" aria-label={m.build.oneMoreShort} onclick={() => correct(part, n + 1)}>+</button>
-          </div>
+    <a href={localPath('/sets', lang)}>{de ? 'Alle Sets ansehen' : 'Browse all sets'} →</a>
+  </section>
+  <section class="corrections">
+    <h2>{m.build.corrections}</h2>
+    <p>{m.build.correctionsText}</p>
+    {#each Object.entries(inv.corrections) as [part, n] (part)}
+      <div class="correction">
+        <span>{label(part)}</span>
+        <div class="stepper" role="group" aria-label={m.build.correctionFor(label(part))}>
+          <button
+            type="button"
+            disabled={!have[part]}
+            aria-label={m.build.fewer}
+            onclick={() => correct(part, n - 1)}
+          >
+            −
+          </button>
+          <output>{n > 0 ? `+${n}` : n}</output>
+          <button
+            type="button"
+            aria-label={m.build.oneMoreShort}
+            onclick={() => correct(part, n + 1)}
+          >
+            +
+          </button>
         </div>
-      {/each}
-      <div class="add-part">
-        <label>
-          <span class="sr-only">{m.build.piece}</span>
-          <select bind:value={newPart}>
-            <option value="">{m.build.choose}</option>
-            {#each allParts.filter((p) => !(p in inv.corrections)) as p (p)}
-              <option value={p}>{label(p)}</option>
-            {/each}
-          </select>
-        </label>
-        <button
-          type="button"
-          disabled={!newPart}
-          onclick={() => {
-            correct(newPart, 1);
-            newPart = '';
-          }}>{m.build.add}</button
-        >
       </div>
+    {/each}
+    <div class="add-part">
+      <label>
+        <span class="sr-only">{m.build.piece}</span>
+        <select bind:value={newPart}>
+          <option value="">{m.build.choose}</option>
+          {#each allParts.filter((p) => !(p in inv.corrections)) as p (p)}
+            <option value={p}>{label(p)}</option>
+          {/each}
+        </select>
+      </label>
+      <button
+        type="button"
+        disabled={!newPart}
+        onclick={() => {
+          correct(newPart, 1);
+          newPart = '';
+        }}
+      >
+        {m.build.add}
+      </button>
+    </div>
+  </section>
+</div>
+<section class="results">
+  {#if indexError}<p role="alert">{m.build.indexError}</p>
+  {:else if result && index && !empty}
+    <div class="big-number">
+      <strong>{result.buildable.length}</strong>
+      <span>{m.build.canBuild(index.courses.length)}</span>
+    </div>
+    <a class="pill primary" href={localPath('/courses?mine=buildable', lang)}>
+      {m.courses.buildable} ({result.buildable.length})
+    </a>
+    <a class="pill" href={localPath('/courses?mine=almost', lang)}>
+      {m.courses.almost(MAX_MISSING)} ({result.almost.length})
+    </a>
+  {/if}
+  <details>
+    <summary>{de ? 'Alle Teile' : 'All pieces'} · {ownedPieces}</summary>
+    {#each Object.entries(have)
+      .filter(([, n]) => n > 0)
+      .sort(([a], [b]) => label(a).localeCompare(label(b))) as [part, n] (part)}
+      <div class="correction">
+        <span>{label(part)}</span>
+        <div class="stepper" role="group" aria-label={label(part)}>
+          <button
+            type="button"
+            aria-label={m.build.oneLess(label(part))}
+            onclick={() => correct(part, (inv.corrections[part] ?? 0) - 1)}
+          >
+            −
+          </button><output>{n}</output>
+          <button
+            type="button"
+            aria-label={m.build.oneMore(label(part))}
+            onclick={() => correct(part, (inv.corrections[part] ?? 0) + 1)}
+          >
+            +
+          </button>
+        </div>
+      </div>
+    {/each}
+  </details>
+  {#if next.length}
+    <details>
+      <summary>{m.build.nextBox}</summary>
+      {#each next as n (n.id)}
+        <p>{names[n.id]} · {m.build.gained(n.gained)}</p>
+      {/each}
     </details>
-
+  {/if}
+  <details>
+    <summary>{de ? 'Teilen und sichern' : 'Share & back up'}</summary>
     <div class="share">
       <button
         type="button"
         class="pill"
         disabled={empty}
         aria-expanded={sharing}
-        onclick={() => (sharing = !sharing)}>{m.build.share}</button
+        onclick={() => (sharing = !sharing)}
       >
+        {m.build.share}
+      </button>
       {#if sharing && !empty}
         <div class="share-panel">
           <div class="qr" role="img" aria-label={m.build.shareQr}>
@@ -332,148 +387,45 @@
         {m.build.import}
         <input type="file" accept="application/json,.json" onchange={importFile} />
       </label>
-      {#if ownedBoxes > 0}
-        <button type="button" class="quiet" onclick={() => (inv = emptyInventory())}>{m.build.clear}</button
+      {#if !empty}
+        <button
+          type="button"
+          class="quiet"
+          onclick={() => {
+            if (confirm(de ? 'Sammlung löschen?' : 'Clear your collection?'))
+              inv = emptyInventory();
+          }}
         >
+          {m.build.clear}
+        </button>
       {/if}
     </div>
     {#if importError}<p class="error" role="alert">{importError}</p>{/if}
-  </section>
-
-  <section class="results" aria-labelledby="results-title" aria-live="polite">
-    <h2 id="results-title" class="sr-only">{m.build.courses}</h2>
-    {#if indexError}
-      <p class="notice">{m.build.indexError}</p>
-    {:else if !index || !result}
-      <p class="notice">{m.build.loading}</p>
-    {:else if ownedBoxes === 0 && Object.keys(inv.corrections).length === 0}
-      <div class="big-number">
-        <strong>{index.courses.length}</strong>
-        <span>{m.build.toCheck}</span>
-      </div>
-    {:else}
-      <div class="big-number">
-        <strong class="circled">{result.buildable.length}</strong>
-        <span>{m.build.canBuild(index.courses.length)}</span>
-      </div>
-      <div class="tab-row" role="tablist" aria-label={m.build.lists}>
-        <button role="tab" aria-selected={tab === 'buildable'} onclick={() => (tab = 'buildable')}
-          >{m.build.buildable} <span>{result.buildable.length}</span></button
-        >
-        <button role="tab" aria-selected={tab === 'almost'} onclick={() => (tab = 'almost')}
-          >{m.build.almost} <span>{result.almost.length}</span></button
-        >
-        <button role="tab" aria-selected={tab === 'next'} onclick={() => (tab = 'next')}
-          >{m.build.nextBox}</button
-        >
-      </div>
-
-      {#if tab !== 'next' && (tab === 'buildable' ? result.buildable : result.almost).length > 0}
-        <label class="running">
-          <input type="checkbox" bind:checked={onlyRunning} />
-          {m.build.onlyRunning}
-        </label>
-        {#if listed.length === 0}
-          <p class="notice">{m.build.noneRunning}</p>
-        {/if}
-      {/if}
-      {#if tab === 'buildable'}
-        {#if result.buildable.length === 0}
-          <p class="notice">{m.build.nothingYet}</p>
-        {:else}
-          <ul class="courses">
-            {#each listed.slice(0, 200) as c (c.course.code)}
-              <li>
-                <a href={localPath(`/course/${c.course.code}`, page.data.lang)}>{c.course.title || c.course.code}</a>
-                <small>{c.course.code} · {m.common.pieces(c.course.pieces)}</small>
-                {@render outcome(c.course)}
-                {#if c.swaps.length}
-                  <span class="swap-note">
-                    {c.swaps
-                      .map(
-                        ([p, sub, n]) =>
-                          m.build.uses(
-                            n * (sub.includes('Small') && !p.includes('Small') ? 2 : 1),
-                            label(sub),
-                            n,
-                            label(p)
-                          )
-                      )
-                      .join(', ')}
-                  </span>
-                {/if}
-              </li>
-            {/each}
-          </ul>
-        {/if}
-      {:else if tab === 'almost'}
-        {#if result.almost.length === 0}
-          <p class="notice">{m.build.noneShort(MAX_MISSING)}</p>
-        {:else}
-          <ul class="courses">
-            {#each listed.slice(0, 200) as c (c.course.code)}
-              <li>
-                <a href={localPath(`/course/${c.course.code}`, page.data.lang)}>{c.course.title || c.course.code}</a>
-                <small>{c.course.code} · {m.common.pieces(c.course.pieces)}</small>
-                {@render outcome(c.course)}
-                <span class="missing">
-                  {m.build.missing}
-                  {c.missing.map(([p, n]) => `${n}× ${label(p)}`).join(', ')}
-                </span>
-              </li>
-            {/each}
-          </ul>
-        {/if}
-      {:else if next.length === 0}
-        <p class="notice">{m.build.noNextBox}</p>
-      {:else}
-        <ol class="courses">
-          {#each next as n (n.id)}
-            <li>
-              <strong>{names[n.id]}</strong>
-              <small
-                >{m.build.gained(n.gained)}{inv.sets[n.id] ? m.build.extraCopy : ''}</small
-              >
-            </li>
-          {/each}
-        </ol>
-      {/if}
-    {/if}
-  </section>
-</div>
+  </details>
+</section>
 
 <style>
-  .running {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 44px;
-    font-size: 0.95rem;
+  details {
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--color-line);
   }
-  .running input {
-    flex: none;
-    width: 1.15rem;
-    height: 1.15rem;
-    accent-color: var(--color-accent-strong);
+  summary {
+    cursor: pointer;
+    font-weight: 650;
   }
-  .sim {
-    display: block;
-    font-size: 0.85rem;
-    color: var(--color-ink-soft);
+  .results {
+    margin-top: 2rem;
   }
-  .dot {
-    display: inline-block;
-    width: 0.55rem;
-    height: 0.55rem;
-    margin-right: 0.35rem;
-    border-radius: 50%;
-    background: var(--color-line);
+  .results .pill {
+    margin: 0.75rem 0.25rem 0.75rem 0;
   }
-  .dot.some {
-    background: #f0b33c;
+  .layout section,
+  .add-part label {
+    min-width: 0;
   }
-  .dot.ok {
-    background: #3f9a55;
+  .correction {
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--color-line);
   }
   .layout {
     display: grid;
@@ -487,13 +439,10 @@
     margin: 0;
   }
   .boxes,
+  .corrections,
   .results {
     padding-top: 0.7rem;
     border-top: 2px solid var(--color-rule);
-  }
-  .results {
-    position: sticky;
-    top: 1rem;
   }
   .boxes-head {
     display: flex;
@@ -505,7 +454,7 @@
     margin: 0;
     color: var(--color-ink-soft);
   }
-  .search input,
+
   .add-part select {
     width: 100%;
     margin-top: 0.75rem;
@@ -531,24 +480,10 @@
     padding: 0.45rem 0.4rem;
     border-bottom: 1px solid var(--color-line);
   }
-  .set-list li.group {
-    display: block;
-    border-bottom: 1px solid var(--color-rule);
-    padding: 1.2rem 0 0.3rem;
-    font: 750 1rem var(--font-display);
-    font-stretch: 110%;
-  }
-  .set-list li.owned {
-    background: var(--color-brass-soft);
-  }
-  .set-list li.owned .set-name span {
-    font-weight: 700;
-  }
   .set-name {
     display: grid;
   }
-  .set-name small,
-  .courses small {
+  .set-name small {
     color: var(--color-ink-soft);
   }
   .stepper {
@@ -574,13 +509,6 @@
   .stepper output {
     min-width: 2ch;
     text-align: center;
-    font-weight: 600;
-  }
-  .corrections {
-    margin-top: 1rem;
-  }
-  .corrections summary {
-    cursor: pointer;
     font-weight: 600;
   }
   .corrections p {
@@ -658,8 +586,7 @@
   }
   .file-actions button,
   .import,
-  .add-part button,
-  .tab-row button {
+  .add-part button {
     font: 650 0.95rem var(--font-sans);
     min-height: 44px;
     padding: 0 1rem;
@@ -698,62 +625,9 @@
     padding: 0.3em 0.6em;
     font-weight: 850;
   }
-  .tab-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 1.5rem;
-    margin: 1.25rem 0 0.25rem;
-    border-bottom: 1px solid var(--color-line);
-  }
-  .tab-row button {
-    border: 0;
-    border-bottom: 3px solid transparent;
-    border-radius: 0;
-    padding: 0;
-    margin-bottom: -1px;
-  }
-  .tab-row button[aria-selected='true'] {
-    border-bottom-color: var(--color-accent);
-    font-weight: 750;
-  }
-  .tab-row button span {
-    margin-left: 0.4rem;
-    opacity: 0.7;
-  }
-  .courses {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    max-height: 62vh;
-    overflow-y: auto;
-  }
-  .courses li {
-    display: grid;
-    padding: 0.55rem 0.2rem;
-    border-bottom: 1px solid var(--color-line);
-  }
-  .courses a {
-    color: var(--color-ink);
-    font-weight: 600;
-  }
-  .swap-note {
-    text-align: left;
-    color: var(--color-ink-soft);
-    font-size: 0.85rem;
-  }
-  .missing {
-    color: var(--color-ink);
-    font-size: 0.9rem;
-  }
-  .notice {
-    color: var(--color-ink-soft);
-  }
   @media (max-width: 860px) {
     .layout {
       grid-template-columns: 1fr;
-    }
-    .results {
-      position: static;
     }
   }
 </style>

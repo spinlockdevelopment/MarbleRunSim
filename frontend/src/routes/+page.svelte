@@ -5,16 +5,51 @@
   import CourseView from '$lib/components/CourseView.svelte';
   import { t } from '$lib/i18n/messages';
   import { localPath } from '$lib/i18n/links';
-  import { encodeParams } from '$lib/generator';
+  import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
+  import { manual, type Manual } from '$lib/scene/manuals';
 
-  const sample = encodeParams({
-    inventory: { sets: { starter_xxl: 1 }, corrections: {} },
-    required: ['Cannon', 'SwitchLeft'],
-    rapier: true,
-    overlap: true,
-    size: 'small',
-    seed: 44
+  import type { SceneResponse } from '$lib/scene/types';
+  import BuildMode from '$lib/components/BuildMode.svelte';
+  import { loadInventory, totalParts } from '$lib/inventory';
+  import { encodeParams, paramsFromInventory, randomSeed, SIZES, type Size } from '$lib/generator';
+
+  const lang = $derived(page.data.lang);
+  const de = $derived(lang === 'de');
+  const tracks: Manual[] = ['A', 'B', 'H'];
+  let track = $state<Manual>('H');
+  let recent = $state.raw<{ code: string; scene: SceneResponse } | null>(null);
+  let selected = $state(false);
+  const course = $derived(selected && recent ? recent.scene : manual(track));
+  let size = $state<Size>('small');
+  let count = $state(0);
+  let overlap = $state(false);
+  let canStack = $state(false);
+  onMount(async () => {
+    const stock = totalParts(loadInventory(), data.contents ?? {});
+    count = Object.values(stock).reduce((a, b) => a + b, 0);
+    canStack = stock.LargeClearLayer >= 2 && stock.BaseLayer >= 4;
+    let code;
+    try {
+      code = localStorage.getItem('marblerun.lastCourse');
+    } catch {
+      return;
+    }
+    if (!code || !/^[a-z0-9]{6,12}$/i.test(code)) return;
+    const scene = await fetch('/api/course/' + code + '/scene')
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null);
+    if (scene) {
+      recent = { code, scene };
+      selected = true;
+    }
   });
+  function generate() {
+    const params = paramsFromInventory(loadInventory(), [], size, randomSeed());
+    params.rapier = true;
+    if (overlap && canStack) params.overlap = true;
+    goto(localPath('/generate?p=' + encodeParams(params), lang));
+  }
   let { data } = $props();
   const m = $derived(t(page.data.lang));
   const origin = $derived(page.data.origin as string | undefined);
@@ -42,243 +77,185 @@
 </svelte:head>
 
 <section class="home-hero">
-  <div class="pitch">
-    <h1>{m.home.title}</h1>
-    <p class="lead">{m.home.lead}</p>
-    <form action="/lookup" method="get" role="search" class="lookup">
-      <input type="hidden" name="lang" value={page.data.lang} />
-      <label for="code">{m.home.codeLabel}</label>
-      <div class="field">
-        <input
-          id="code"
-          name="code"
-          placeholder="W9M3TKXB26"
-          maxlength="12"
-          autocapitalize="characters"
-          autocomplete="off"
-          spellcheck="false"
-        />
-        <button type="submit" class="pill primary">{m.home.show}</button>
-      </div>
-    </form>
-    <p class="count">
-      <a href={localPath('/manuals', page.data.lang)}>
-        {page.data.lang === 'de'
-          ? 'Testbahnen mit Rapier 3D'
-          : 'Run the manual tracks with Rapier 3D'} →
-      </a>
-    </p>
-    {#if data.generatorEnabled}
-      <p class="count">
-        <a href={localPath('/generate', page.data.lang) + '?p=' + sample}>{m.home.sample}</a>
-      </p>
-    {/if}
-    {#if data.courseCount}
-      <p class="count">
-        <a href={localPath('/courses', page.data.lang)}>{m.home.savedLink(data.courseCount)}</a>
-      </p>
-    {/if}
-  </div>
-  {#if data.scene}
-    <figure class="stage">
-      <CourseView data={data.scene} hero />
-      <figcaption>
-        <a href={localPath(`/course/${data.scene.code}`, page.data.lang)}>
-          {data.scene.title || data.scene.code}
-        </a>
-        <span class="article-no">{data.scene.code}</span>
-        <span class="note">{m.home.caption}</span>
-      </figcaption>
-    </figure>
-  {/if}
-</section>
-
-<nav class="toc" aria-label={m.home.pathsLabel}>
-  <h2>{m.home.pathsLabel}</h2>
-  <ol>
-    <li>
-      <a href={localPath('/build', page.data.lang)}>
-        <span class="what">{m.home.path1Title}</span>
-        <span class="why">{m.home.path1Text}</span>
-        <span class="where">{m.nav.build}</span>
-      </a>
-    </li>
-    <li>
-      <a
-        href={localPath(data.scene ? `/course/${data.scene.code}#build` : '/build', page.data.lang)}
+  <div class="workbench">
+    <div class="heading">
+      <h1>Simulator</h1>
+      <select
+        aria-label={de ? 'Bahn' : 'Track'}
+        value={selected ? 'last' : track}
+        onchange={(e) => {
+          selected = e.currentTarget.value === 'last';
+          if (!selected) track = e.currentTarget.value as Manual;
+        }}
       >
-        <span class="what">{m.home.path2Title}</span>
-        <span class="why">{m.home.path2Text}</span>
-        <span class="where">{data.scene?.title || m.nav.courses}</span>
+        {#if recent}<option value="last">{recent.code}</option>{/if}
+        {#each tracks as id (id)}<option value={id}>
+            Starter XXL · {de ? 'Bahn' : 'Track'}
+            {id}
+          </option>{/each}
+      </select>
+    </div>
+    {#key course}
+      <CourseView data={course} manual={!selected} />
+      <BuildMode
+        data={course}
+        course={selected && recent ? recent.code : 'manual-' + track}
+        title={selected && recent ? recent.code : 'Starter XXL · ' + track}
+      />
+    {/key}
+  </div>
+  <aside>
+    <section>
+      <h2>{m.nav.build}</h2>
+      {#if count}
+        <p class="stock">{m.common.pieces(count)}</p>
+        <a href={localPath('/build', lang)}>{de ? 'Sammlung bearbeiten' : 'Edit collection'} →</a>
+      {:else}
+        <p>
+          {de
+            ? 'Füge Sets und Teile hinzu, um passende Bahnen zu finden.'
+            : 'Add sets and pieces to see which courses you can build.'}
+        </p>
+        <a class="pill primary" href={localPath('/build', lang)}>
+          {de ? 'Sammlung anlegen' : 'Add sets & pieces'}
+        </a>
+      {/if}
+    </section>
+    {#if data.generatorEnabled && count}
+      <section>
+        <h2>{de ? 'Bahn erstellen' : 'Generate a run'}</h2>
+        <label>
+          {m.generate.size}
+          <select bind:value={size}>
+            {#each SIZES as v (v)}<option value={v}>{m.generate.sizes[v][0]}</option>{/each}
+          </select>
+        </label>
+        {#if canStack}<label>
+            <input type="checkbox" bind:checked={overlap} />
+            {de ? 'Ebenen überlappen' : 'Overlapping levels'}
+          </label>{/if}
+        <button class="pill primary" onclick={generate}>
+          {de ? 'Mit meinen Teilen erstellen' : 'Generate with my pieces'}
+        </button>
+        <a href={localPath('/generate', lang)}>{de ? 'Weitere Optionen' : 'Advanced options'} →</a>
+      </section>
+    {/if}
+    <section>
+      <h2>{de ? 'Bahn öffnen' : 'Open a course'}</h2>
+      <a class="pill" href={localPath('/courses' + (count ? '?mine=buildable' : ''), lang)}>
+        {count ? (de ? 'Baubare Bahnen' : 'Courses I can build') : m.nav.courses}
       </a>
-    </li>
-    <li>
-      <a href={localPath('/courses', page.data.lang)}>
-        <span class="what">{m.home.path3Title}</span>
-        <span class="why">{m.home.path3Text}</span>
-        <span class="where">{m.nav.courses}</span>
+      <form action="/lookup" method="get" role="search">
+        <input type="hidden" name="lang" value={lang} />
+        <label for="code">{m.home.codeLabel}</label>
+        <div class="lookup">
+          <input
+            id="code"
+            name="code"
+            placeholder="W9M3TKXB26"
+            maxlength="12"
+            required
+            autocomplete="off"
+            spellcheck="false"
+          /><button class="pill">{m.home.show}</button>
+        </div>
+      </form>
+      <a href={localPath('/manuals?track=' + track, lang)}>
+        {de ? 'Testbahnen und Weichen' : 'Manual tracks & switches'} →
       </a>
-    </li>
-    <li>
-      <a href={localPath('/pieces', page.data.lang)}>
-        <span class="what">{m.home.path4Title}</span>
-        <span class="why">{m.home.path4Text}</span>
-        <span class="where">{m.nav.pieces}</span>
-      </a>
-    </li>
-  </ol>
-</nav>
+    </section>
+  </aside>
+</section>
 
 <style>
   .home-hero {
     display: grid;
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr);
-    gap: clamp(1.5rem, 4vw, 4rem);
+    grid-template-columns: minmax(0, 1fr) 19rem;
+    gap: 2rem;
     align-items: start;
-    padding-top: 0.9rem;
-    border-top: 3px solid var(--color-rule);
+  }
+  .workbench,
+  aside section {
+    border-top: 3px solid var(--color-ink);
+    min-width: 0;
+  }
+  .heading,
+  .lookup {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+  .heading {
+    padding: 0.75rem 0;
   }
   h1 {
+    font-size: clamp(1.7rem, 3vw, 2.7rem);
+    letter-spacing: -0.045em;
+    line-height: 1;
     margin: 0;
-    font-size: clamp(2.5rem, 4.3vw, 4.1rem);
-    font-stretch: 122%;
-    line-height: 0.95;
-    letter-spacing: -0.03em;
   }
-  .lead {
-    margin: 1.25rem 0 0;
+  h2 {
+    font-size: 1.25rem;
+    margin: 0;
+  }
+  aside,
+  aside section {
+    display: grid;
+    gap: 1.5rem;
+  }
+  aside section {
+    padding-top: 1rem;
+    gap: 0.85rem;
+  }
+  p {
+    margin: 0;
     color: var(--color-ink-soft);
-    font-size: 1.15rem;
-    line-height: 1.5;
-    max-width: 34rem;
   }
-  .lookup {
-    margin-top: 2rem;
-    max-width: 32rem;
+  .stock {
+    font-weight: 750;
+    font-size: 1.7rem;
+    color: var(--color-ink);
   }
-  .lookup label {
-    display: block;
-    font-weight: 650;
-    font-size: 0.95rem;
-    margin-bottom: 0.4rem;
-  }
-  .field {
-    display: flex;
-    align-items: stretch;
-    border-bottom: 3px solid var(--color-rule);
+  select,
+  .lookup input {
+    background: white;
+    border: 1px solid var(--color-line);
+    padding: 0.55rem;
+    min-height: 44px;
+    max-width: 100%;
   }
   .lookup input {
+    min-width: 0;
     flex: 1;
-    min-width: 0;
-    min-height: 56px;
-    padding: 0 0.25rem;
-    border: 0;
-    background: transparent;
-    color: var(--color-ink);
-    font: 600 clamp(1.25rem, 4.2vw, 1.7rem) var(--font-display);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    font-variant-numeric: slashed-zero;
   }
-  .lookup input::placeholder {
-    color: #b9bab5;
+  label {
+    font-weight: 600;
+    font-size: 0.95rem;
   }
-  .lookup input:focus-visible {
-    outline: none;
+  aside select {
+    display: block;
+    width: 100%;
+    margin-top: 0.3rem;
   }
-  .field:focus-within {
-    border-bottom-color: var(--color-accent);
-  }
-  .lookup button {
-    align-self: center;
-    margin-bottom: 6px;
-  }
-  .count {
-    margin: 1.25rem 0 0;
-    font-size: 1rem;
-  }
-  .count a {
-    color: var(--color-ink);
-  }
-  .stage {
-    min-width: 0;
-    margin: 0;
-  }
-  .stage :global(.course-view) {
-    border-radius: 2px;
-  }
-  figcaption {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.2rem 0.8rem;
-    margin-top: 0.6rem;
-    font-size: 0.9rem;
-    color: var(--color-ink-soft);
-  }
-  figcaption a {
-    color: var(--color-ink);
-    font-weight: 700;
-  }
-  figcaption .note {
-    flex-basis: 100%;
-  }
-  .toc {
-    margin-top: clamp(3rem, 6vw, 5rem);
-    padding-top: 0.9rem;
-    border-top: 3px solid var(--color-rule);
-  }
-  .toc h2 {
-    margin: 0 0 0.5rem;
-    font-size: 1.5rem;
-  }
-  ol {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    counter-reset: entry;
-  }
-  li a {
-    display: grid;
-    grid-template-columns: 17rem minmax(0, 1fr) 13rem;
-    gap: 0.25rem 2rem;
-    align-items: baseline;
-    padding: 1.1rem 0;
-    border-bottom: 1px solid var(--color-line);
-    color: var(--color-ink);
-    text-decoration: none;
-  }
-  li a:hover .what {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-  }
-  .what {
-    font: 750 1.35rem var(--font-display);
-    font-stretch: 112%;
-    letter-spacing: -0.01em;
-  }
-  .why {
-    color: var(--color-ink-soft);
-    max-width: 40rem;
-  }
-  .where {
-    font-weight: 650;
-    text-align: right;
-  }
-  .where::after {
-    content: ' →';
-    color: var(--color-accent-strong);
+  .workbench :global(.course-view .stage) {
+    height: clamp(340px, 55vh, 720px);
   }
   @media (max-width: 900px) {
     .home-hero {
       grid-template-columns: minmax(0, 1fr);
     }
-    li a {
-      grid-template-columns: minmax(0, 1fr) auto;
+    aside {
+      grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
     }
-    .why {
-      grid-column: 1 / -1;
-      grid-row: 2;
+  }
+  @media (max-width: 550px) {
+    .workbench :global(.course-view .stage) {
+      height: 44svh;
+    }
+    .heading select {
+      font-size: 0.86rem;
     }
   }
 </style>

@@ -9,6 +9,8 @@
   <div class="wrap">
     <div class="row">
       <a href="https://github.com/lfrancke/murmelbahn" rel="noopener">{m.site.footer}</a>
+      <a href={localPath('/sets', page.data.lang)}>{m.nav.sets}</a>
+      <a href={localPath('/stats', page.data.lang)}>{m.nav.stats}</a>
       <a href={localPath('/about', page.data.lang)}>{m.nav.about}</a>
       <span class="note">{m.site.notAffiliated}</span>
     </div>
