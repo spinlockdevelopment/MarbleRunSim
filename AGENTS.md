@@ -57,11 +57,11 @@ Rust proposes layouts. The browser worker checks candidates and sends passing tr
 - Committed and pushed; PR open if the branch needs one.
 
 ## Rules
+- Compare decoded generator parameters and the selected slot. Reopening a link can reorder JSON keys. 2026-12-28
 - Check ports 5173 and 18080 before starting another dev stack. Duplicate processes block Vite and the API. 2026-12-27
 - Join Rust cannon release routes before Rapier playback. Otherwise the loaded marble launches twice. 2026-12-27
 
 ## Next
-- P1 — Add permanent generator regression tests for XXL seeds 42 and 44 with Cannon, SwitchLeft and overlapping levels. Check rejection, retries and shared links.
 - P2 — Compare estimated physics settings with measured runs on the physical set.
 - P3 — confirm: define ## Done (merge? deploy command?)
 <!-- lean-and-mean: review -->
