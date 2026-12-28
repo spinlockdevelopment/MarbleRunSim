@@ -41,7 +41,7 @@ Use rustfmt and Prettier. Write imperative commit subjects.
 - `./run-local.sh`
 - `cargo test --locked -p murmelbahn-web api::generate`
 - `cd frontend && npm run check && npm run lint && npm run test:unit -- --run`
-- `cd frontend && node e2e/collection.mjs && node e2e/physics.mjs` with local servers and Chrome running.
+- `cd frontend && node e2e/collection.mjs && node e2e/print.mjs && node e2e/physics.mjs` with local servers and Chrome running.
 
 ## Architecture & Layout
 Rust proposes layouts. The browser worker checks candidates and sends passing traces to CourseView.
@@ -57,13 +57,14 @@ Rust proposes layouts. The browser worker checks candidates and sends passing tr
 - Committed and pushed; PR open if the branch needs one.
 
 ## Rules
+- Target .add or .download in catalog browser tests. Custom rows contain both actions. 2026-12-28
 - Finish SvelteKit sync and builds before Chrome tests against Vite. Reloads interrupt browser checks. 2026-12-28
 - Compare decoded generator parameters and the selected slot. Reopening a link can reorder JSON keys. 2026-12-28
 - Check ports 5173 and 18080 before starting another dev stack. Duplicate processes block Vite and the API. 2026-12-27
 - Join Rust cannon release routes before Rapier playback. Otherwise the loaded marble launches twice. 2026-12-27
 
 ## Next
-- P1 — Add STL print packs for missing pieces. Include quantities and flag pieces with no printable model or required hardware.
+- P1 — Test prototype connector fit, pitch and rail ends on the physical set before batch printing.
 - P2 — Compare estimated physics settings with measured runs on the physical set.
 - P3 — confirm: define ## Done (merge? deploy command?)
 <!-- lean-and-mean: review -->

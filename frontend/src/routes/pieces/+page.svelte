@@ -5,6 +5,8 @@
   let { data } = $props();
   const lang = $derived(page.data.lang);
   const m = $derived(t(lang));
+  import PrintModel from '$lib/components/PrintModel.svelte';
+  import { localModels } from '$lib/print-files';
   import AddPiece from '$lib/components/AddPiece.svelte';
   import { partLabel, type Parts } from '$lib/inventory';
   import { DEFAULT_TOWER, parseCustom } from '$lib/custom';
@@ -12,9 +14,13 @@
   let have = $state<Parts>();
   const de = $derived(lang === 'de');
   const custom = $derived(
-    [...new Set([DEFAULT_TOWER, ...Object.keys(have ?? {}).filter((k) => parseCustom(k))])].filter(
-      (k) => partLabel(k, lang).toLowerCase().includes(filter.trim().toLowerCase())
-    )
+    [
+      ...new Set([
+        DEFAULT_TOWER,
+        ...$localModels.filter((k) => parseCustom(k)),
+        ...Object.keys(have ?? {}).filter((k) => parseCustom(k))
+      ])
+    ].filter((k) => partLabel(k, lang).toLowerCase().includes(filter.trim().toLowerCase()))
   );
   let filter = $state('');
   const shown = $derived.by(() => {
@@ -49,6 +55,11 @@
       ? 'Wähle ein Teil und prüfe vor dem Hinzufügen, welche Bahnen du damit bauen kannst.'
       : 'Choose Add to see which courses a piece unlocks before saving it.'}
   </p>
+  <p class="print-note">
+    {de
+      ? 'STL-Prototypen sind ungetestet. Eigene Dateien bleiben in diesem Browser.'
+      : 'STL prototypes need a fit test. Attach your own files to override them in this browser.'}
+  </p>
   <label class="search">
     <span class="sr-only">{m.pieces.find}</span>
     <input type="search" placeholder={m.pieces.placeholder} bind:value={filter} />
@@ -69,6 +80,7 @@
   {#each custom as id (id)}
     <div class="custom-row">
       <strong>{partLabel(id, lang)}</strong>
+      <PrintModel {id} />
       {@render add(partLabel(id, lang), [id])}
     </div>
   {/each}
@@ -95,7 +107,13 @@
             <span class="name">{p.name}</span>
             {#if p.courses}<span class="n">{m.common.courses(p.courses)}</span>{/if}
           </a>
-          {@render add(p.name, p.parts)}
+          <div>
+            {@render add(p.name, p.parts)}
+            {#each p.parts as id (id)}
+              {#if p.parts.length > 1}<small>{partLabel(id, lang)}</small>{/if}
+              <PrintModel {id} />
+            {/each}
+          </div>
         </li>
       {/each}
     </ul>
@@ -105,6 +123,12 @@
 {/each}
 
 <style>
+  .print-note {
+    color: var(--color-ink-soft);
+  }
+  .register .add {
+    width: 100%;
+  }
   .custom {
     margin-top: 1.75rem;
     padding: 1rem;

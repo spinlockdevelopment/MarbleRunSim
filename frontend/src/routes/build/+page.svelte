@@ -34,7 +34,7 @@
   const MAX_MISSING = 3;
   let inv = $state<Inventory>(emptyInventory());
   let loaded = $state(false);
-  let index = $state<CourseIndex | null>(null);
+  let index = $state.raw<CourseIndex | null>(null);
   let indexError = $state(false);
 
   let importError = $state('');
@@ -45,7 +45,10 @@
   const ownedPieces = $derived(Object.values(have).reduce((a, b) => a + b, 0));
   const ownedBoxes = $derived(Object.values(inv.sets).reduce((a, b) => a + b, 0));
   const result = $derived(index ? checkAll(have, index, MAX_MISSING) : null);
-  const next = $derived(index && ownedBoxes > 0 ? bestNextSets(inv, contents, index, 6) : []);
+  let showNext = $state(false);
+  const next = $derived(
+    showNext && index && ownedBoxes > 0 ? bestNextSets(inv, contents, index, 6) : []
+  );
   const allParts = $derived(
     [...new Set(data.sets.flatMap((s) => Object.keys(s.content)))].sort((a, b) =>
       label(a).localeCompare(label(b))
@@ -344,9 +347,10 @@
       </div>
     {/each}
   </details>
-  {#if next.length}
-    <details>
+  {#if index && ownedBoxes}
+    <details bind:open={showNext}>
       <summary>{m.build.nextBox}</summary>
+      {#if showNext && !next.length}<p>{m.build.noNextBox}</p>{/if}
       {#each next as n (n.id)}
         <p>{names[n.id]} · {m.build.gained(n.gained)}</p>
       {/each}

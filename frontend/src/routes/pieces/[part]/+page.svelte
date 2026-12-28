@@ -6,6 +6,8 @@
   import { localPath } from '$lib/i18n/links';
   import { t } from '$lib/i18n/messages';
 
+  import PrintModel from '$lib/components/PrintModel.svelte';
+  import { partLabel } from '$lib/inventory';
   import AddPiece from '$lib/components/AddPiece.svelte';
   let picker: AddPiece;
   let { data } = $props();
@@ -46,6 +48,10 @@
     <button type="button" class="pill primary" onclick={() => picker.open(data.name, data.parts)}>
       {lang === 'de' ? 'Zur Sammlung hinzufügen' : 'Add to collection'}
     </button>
+    {#each data.parts as id (id)}
+      {#if data.parts.length > 1}<strong>{partLabel(id, lang)}</strong>{/if}
+      <PrintModel {id} />
+    {/each}
   </div>
   {#if variant}
     <img

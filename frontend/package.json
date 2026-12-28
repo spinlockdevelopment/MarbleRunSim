@@ -49,6 +49,7 @@
     "@dimforge/rapier3d-compat": "0.12.0",
     "@fontsource-variable/archivo": "5.3.0",
     "@fontsource/barlow-condensed": "5.3.0",
+    "fflate": "0.8.3",
     "three": "0.187.0"
   }
 }

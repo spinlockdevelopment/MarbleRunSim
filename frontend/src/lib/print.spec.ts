@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import { prototypeSTL } from './print-model';
+import { prototypes } from './print-parts';
+import { DEFAULT_TOWER } from './custom';
+describe('print solids', () => {
+  for (const id of [...prototypes, DEFAULT_TOWER]) {
+    it(id + ' is closed and oriented', () => {
+      const file = prototypeSTL(id),
+        v = new DataView(file.buffer);
+      const edges = new Map<string, number>();
+      let volume = 0;
+      expect(file.length).toBe(84 + 50 * v.getUint32(80, true));
+      for (let t = 84; t < file.length; t += 50) {
+        const pts = Array.from({ length: 3 }, (_, j) =>
+          Array.from({ length: 3 }, (_, k) => v.getFloat32(t + 12 + j * 12 + k * 4, true))
+        );
+        const [a, b, c] = pts;
+        for (let k = 0; k < 3; k++) {
+          const i = (k + 1) % 3,
+            j = (k + 2) % 3;
+          volume += (a[k] * (b[i] * c[j] - b[j] * c[i])) / 6;
+          const key = pts[k] + '>' + pts[i];
+          edges.set(key, (edges.get(key) ?? 0) + 1);
+        }
+      }
+      expect(volume).toBeGreaterThan(0);
+      let bad = 0;
+      for (const [edge, n] of edges) {
+        const [a, b] = edge.split('>');
+        if (n !== 1 || a === b || edges.get(b + '>' + a) !== 1) bad++;
+      }
+      expect(bad).toBe(0);
+    });
+  }
+});
+
+import { unzipSync, strFromU8 } from 'fflate';
+import { checkCourse } from './inventory';
+import { packBytes, printPlan } from './print-pack';
+import { validateSTL } from './print-files';
+describe('print packs', () => {
+  const course = {
+    code: 'TEST',
+    title: 'Example',
+    pieces: 25,
+    stack_columns: [8, 8, 4],
+    parts: { Stacker: 20, Cannon: 1, Curve: 4 }
+  };
+  const have = { [DEFAULT_TOWER]: 1, Curve: 2 };
+  const check = checkCourse(have, course);
+  it('avoids owned columns and gives one STL per design, with counts and outstanding hardware', async () => {
+    const jobs = printPlan(check, have, [], true);
+    expect(jobs.map((j) => [j.id, j.count])).toEqual([
+      [DEFAULT_TOWER, 1],
+      ['Custom_4_Low_filament_tower', 1],
+      ['Curve', 2],
+      ['Cannon', 1]
+    ]);
+    const files = unzipSync(await packBytes(check, jobs));
+    expect(Object.keys(files).filter((k) => k.endsWith('.stl'))).toHaveLength(3);
+    validateSTL(files['STL/2x-Curve.stl']);
+    expect(strFromU8(files['quantities.csv'])).toContain('"Cannon","1","unavailable"');
+    expect(strFromU8(files['README.txt'])).toContain('hardware');
+    expect(JSON.parse(strFromU8(files['course.json'])).ownedCustomUsed).toEqual({
+      [DEFAULT_TOWER]: 1
+    });
+  });
+  it('uses local files including saved equivalents and can disable substitutions', async () => {
+    const ids = ['Custom_Cannon_Print', 'Custom_4_Thin', 'Curve'];
+    const jobs = printPlan(check, have, ids, true);
+    expect(jobs[0]).toMatchObject({ id: 'Custom_4_Thin', count: 2 });
+    expect(jobs[1]).toMatchObject({ id: 'Stacker', count: 4 });
+    expect(jobs.filter((j) => j.source === 'local').map((j) => j.id)).toEqual([
+      'Custom_4_Thin',
+      'Curve',
+      'Custom_Cannon_Print'
+    ]);
+    expect(printPlan(check, have, ids, false).map((j) => j.id)).toEqual([
+      'Stacker',
+      'Curve',
+      'Cannon'
+    ]);
+    const plain = checkCourse({}, { ...course, stack_columns: undefined });
+    expect(printPlan(plain, {}, [], true)[0].id).toBe('Stacker');
+    expect(printPlan(checkCourse(course.parts, course), course.parts, [], true)).toEqual([]);
+  });
+  it('rejects corrupt input before storing it', () => {
+    const file = prototypeSTL('Stacker');
+    expect(() => validateSTL(file.slice(0, 100))).toThrow();
+    new DataView(file.buffer).setFloat32(100, NaN, true);
+    expect(() => validateSTL(file)).toThrow();
+    expect(() => validateSTL(new TextEncoder().encode('solid empty\nendsolid'))).toThrow();
+  });
+});

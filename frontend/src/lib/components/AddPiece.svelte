@@ -1,4 +1,6 @@
 <script lang="ts">
+  import PrintModel from './PrintModel.svelte';
+  import { refreshModels } from '$lib/print-files';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import { localPath } from '$lib/i18n/links';
@@ -44,6 +46,7 @@
     ].sort((a, b) => partLabel(a, lang).localeCompare(partLabel(b, lang)))
   );
   onMount(() => {
+    refreshModels().catch(() => {});
     fetch('/api/set/list')
       .then((r) => {
         if (!r.ok) throw Error();
@@ -186,6 +189,7 @@
             ? 'Ein Turm pro unbeleuchteter Säule. Weitere Höhensteine passen darüber.'
             : 'One tower per unlit column. Loose stackers can go on top.'}
         </p>{/if}
+      {#if id && (custom || parts.length > 1)}{#key id}<PrintModel {id} />{/key}{/if}
       {#if id && have}<p>{de ? 'Im Bestand' : 'In collection'} · <strong>{owned}</strong></p>{/if}
       <label>
         {de ? 'Anzahl hinzufügen' : 'Quantity to add'}<input

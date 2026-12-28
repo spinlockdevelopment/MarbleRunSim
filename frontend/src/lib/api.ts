@@ -30,6 +30,7 @@ export interface Bom {
    * has a piece without a known part.
    */
   elements?: Record<string, number>;
+  stack_columns?: number[];
 }
 
 export interface SavedCourse {

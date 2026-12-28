@@ -84,7 +84,7 @@
         </a>
       {/if}
     </div>
-    <CanIBuild code={data.code} />
+    {#key data.code}<CanIBuild code={data.code} requirements={data.requirements} />{/key}
   </header>
 
   {#if data.scene}

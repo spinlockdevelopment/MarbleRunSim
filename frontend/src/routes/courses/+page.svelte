@@ -56,7 +56,7 @@
   // The inventory lives in this browser, so filter across all pages here.
   const mine = $derived(page.url.searchParams.get('mine') ?? '');
   let have = $state<Parts | null>(null);
-  let fullIndex = $state<CourseIndex | null>(null);
+  let fullIndex = $state.raw<CourseIndex | null>(null);
   let shown = $state(PAGE_SIZE);
 
   const ALMOST = 3;
@@ -385,6 +385,9 @@
                   {/each}
                 </ul>
               </details>
+              <a class="simulate" href={localPath('/course/' + c.code + '#print-pack', lang)}>
+                {lang === 'de' ? 'Druckpaket' : 'Print pack'} →
+              </a>
             {/if}
             <a class="simulate" href={localPath('/course/' + c.code + '#simulator', lang)}>
               {lang === 'de' ? 'Simulieren' : 'Simulate'} →

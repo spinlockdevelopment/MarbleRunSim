@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { unzipSync, strFromU8 } from 'fflate';
+import puppeteer from 'puppeteer-core';
+
+const browser = await puppeteer.launch({
+  executablePath:
+    process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  pipe: true,
+  headless: true,
+  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader']
+});
+const dir = await mkdtemp(join(tmpdir(), 'mrs-print-'));
+async function downloaded(name) {
+  for (let i = 0; i < 200; i++) {
+    try {
+      return await readFile(join(dir, name));
+    } catch (e) {
+      if (e.code !== 'ENOENT') throw e;
+    }
+    await delay(150);
+  }
+  throw Error('Missing ' + name);
+}
+try {
+  const context = await browser.createBrowserContext({
+    downloadBehavior: { policy: 'allow', downloadPath: dir }
+  });
+  const p = await context.newPage();
+  const errors = [];
+  p.on('pageerror', (e) => errors.push(e.message));
+  const origin = process.env.ORIGIN ?? 'http://127.0.0.1:5173';
+  await p.setViewport({ width: 390, height: 844 });
+  await p.goto(origin + '/pieces');
+  await p.waitForSelector('.nav-toggle');
+  const fits = async () =>
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), p.url());
+  await fits();
+  await p.click('.custom-row .download');
+  const tower = await downloaded('Custom_8_Low_filament_tower.stl');
+  assert.equal(tower.length, 84 + 50 * tower.readUInt32LE(80));
+  await p.click('.custom-row summary');
+  await (
+    await p.$('.custom-row input[type=file]')
+  ).uploadFile(join(dir, 'Custom_8_Low_filament_tower.stl'));
+  await p.waitForFunction(() =>
+    document.querySelector('.custom-row .download')?.textContent.includes('My file')
+  );
+  await p.goto(origin + '/course/EGIUAEOZS6#print-pack');
+  await p.waitForSelector('.pack[open] button.primary:enabled');
+  await fits();
+  await p.click('.pack button.primary');
+  const zip = unzipSync(await downloaded('EGIUAEOZS6-print.zip'));
+  const manifest = JSON.parse(strFromU8(zip['course.json']));
+  assert.ok(manifest.printPlan.some((j) => j.replaces === 'Stacker'));
+  assert.ok(manifest.printPlan.some((j) => j.id === 'Cannon' && j.source === 'unavailable'));
+  assert.ok(zip['STL/53x-Curve.stl']);
+  assert.ok(strFromU8(zip['quantities.csv']).includes('Cannon'));
+  assert.equal(await p.evaluate(() => localStorage.getItem('murmelbahn.inventory')), null);
+  await rm(join(dir, 'EGIUAEOZS6-print.zip'));
+  await p.evaluate(async () => {
+    const index = await (await fetch('/api/courses/index')).json();
+    const corrections = index.courses.find((c) => c.code === 'EGIUAEOZS6').parts;
+    corrections.Curve--;
+    localStorage.setItem(
+      'murmelbahn.inventory',
+      JSON.stringify({ version: 1, sets: {}, corrections })
+    );
+  });
+  await p.goto(origin + '/courses?mine=almost&q=EGIUAEOZS6');
+  const link = await p.waitForSelector('a[href$="EGIUAEOZS6#print-pack"]');
+  await link.click();
+  await p.waitForSelector('.pack[open] button.primary:enabled');
+  await p.click('.pack button.primary');
+  const partial = unzipSync(await downloaded('EGIUAEOZS6-print.zip'));
+  assert.deepEqual(
+    Object.keys(partial).filter((name) => name.endsWith('.stl')),
+    ['STL/1x-Curve.stl']
+  );
+  assert.deepEqual(errors, []);
+  console.log('Tower download, local override and course ZIP verified', Object.keys(zip).length);
+} finally {
+  await browser.close();
+  await rm(dir, { recursive: true, force: true });
+}

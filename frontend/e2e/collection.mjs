@@ -92,7 +92,7 @@ try {
     });
   }
   await open('/pieces');
-  await p.click('.custom-row button');
+  await p.click('.custom-row .add');
   await p.waitForSelector('dialog section a');
   assert.deepEqual(
     await p.$$eval('dialog section a', (els) => els.map((el) => el.getAttribute('href'))),

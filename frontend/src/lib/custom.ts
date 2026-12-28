@@ -24,7 +24,11 @@ export function officialParts(parts: Parts) {
   return Object.fromEntries(Object.entries(parts).filter(([id]) => !id.startsWith('Custom_')));
 }
 
-export function applyCustom(stock: Parts, course: IndexedCourse) {
+export function applyCustom(
+  stock: Parts,
+  course: IndexedCourse,
+  columns = [...(course.stack_columns ?? [])]
+) {
   const towers: { height: number; count: number; id: string }[] = [];
   const used: Parts = {};
   for (const id of Object.keys(stock)) {
@@ -44,7 +48,7 @@ export function applyCustom(stock: Parts, course: IndexedCourse) {
   if (!towers.length || !course.stack_columns?.length) return used;
   // Tallest first, in the smallest column it fits. One rigid base per
   // ordinary column. Loose stackers fill any remaining height.
-  const columns = [...course.stack_columns].sort((a, b) => a - b);
+  columns.sort((a, b) => a - b);
   // Replacing a column can also free ordinary stackers to substitute for lit ones.
   const needed =
     (course.parts.Stacker ?? 0) +

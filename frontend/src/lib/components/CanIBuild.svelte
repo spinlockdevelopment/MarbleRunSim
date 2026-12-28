@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PrintPack from './PrintPack.svelte';
   import { onMount } from 'svelte';
   import {
     checkCourse,
@@ -6,6 +7,7 @@
     partLabel,
     totalParts,
     type CourseCheck,
+    type IndexedCourse,
     type CourseIndex
   } from '$lib/inventory';
 
@@ -14,45 +16,46 @@
   import { localPath } from '$lib/i18n/links';
   import type { Lang } from '$lib/i18n/lang';
 
-  let { code }: { code: string } = $props();
+  let { code, requirements }: { code: string; requirements: IndexedCourse | null } = $props();
   const lang = $derived((page.data.lang as Lang | undefined) ?? 'en');
   const m = $derived(t(lang));
 
   type State =
     | { kind: 'loading' }
-    | { kind: 'no-inventory' }
     | { kind: 'unknown' }
-    | { kind: 'checked'; check: CourseCheck };
+    | { kind: 'checked'; check: CourseCheck; have: Record<string, number> };
   let state = $state<State>({ kind: 'loading' });
 
   onMount(async () => {
     const inv = loadInventory();
-    if (Object.keys(inv.sets).length === 0 && Object.keys(inv.corrections).length === 0) {
-      state = { kind: 'no-inventory' };
-      return;
-    }
     try {
       const [index, sets] = await Promise.all([
-        fetch('/api/courses/index').then((r) => r.json() as Promise<CourseIndex>),
+        requirements
+          ? null
+          : fetch('/api/courses/index').then((r) => r.json() as Promise<CourseIndex>),
         fetch('/api/set/list').then(
           (r) => r.json() as Promise<Record<string, { content: Record<string, number> }>>
         )
       ]);
-      const course = index.courses.find((c) => c.code === code);
+      const course = requirements ?? index?.courses.find((c) => c.code === code);
       if (!course) {
         state = { kind: 'unknown' };
         return;
       }
       const contents = Object.fromEntries(Object.entries(sets).map(([id, s]) => [id, s.content]));
-      state = { kind: 'checked', check: checkCourse(totalParts(inv, contents), course) };
+      const have = totalParts(inv, contents);
+      state = { kind: 'checked', have, check: checkCourse(have, course) };
     } catch {
       state = { kind: 'unknown' };
     }
   });
 </script>
 
-<div class="can" aria-live="polite">
-  {#if state.kind === 'no-inventory'}
+<div id="print-pack" class="can" aria-live="polite">
+  {#if state.kind === 'unknown'}<p>
+      {lang === 'de' ? 'Druckliste nicht verfügbar.' : 'Parts list unavailable for printing.'}
+    </p>
+  {:else if state.kind === 'checked' && !Object.keys(state.have).length}
     <p><a href={localPath('/build', page.data.lang)}>{m.can.countBoxes}</a>{m.can.toSee}</p>
   {:else if state.kind === 'checked' && state.check.missingTotal === 0}
     <p class="yes"><span class="circled">{m.can.yes}</span></p>
@@ -69,6 +72,7 @@
     </p>
   {/if}
   {#if state.kind === 'checked'}
+    {#if state.check.missingTotal > 0}<PrintPack check={state.check} have={state.have} />{/if}
     {#each Object.entries(state.check.custom) as [part, n] (part)}
       <p>{lang === 'de' ? 'Mit' : 'Using'} {n} × {partLabel(part, lang)}</p>
     {/each}

@@ -45,6 +45,15 @@ export const load: PageServerLoad = async ({ params, fetch, locals }) => {
     version: m.editions[saved.header.version] ?? saved.header.version,
     created,
     sections,
+    requirements: bom.elements
+      ? {
+          code,
+          title,
+          parts: bom.elements,
+          stack_columns: bom.stack_columns,
+          pieces: Object.values(bom.elements).reduce((a, b) => a + b, 0)
+        }
+      : null,
     scene,
     seo: {
       title,

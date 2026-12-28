@@ -27,7 +27,7 @@ const LIGHT_DISTANCE_IN_STACKERS: i32 = 8;
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct BillOfMaterials {
     /// Full stackers in each ordinary support, kept separate for rigid replacements.
-    #[serde(skip)]
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) stack_columns: Vec<i32>,
     pub layers: HashMap<LayerKind, i32>,
     pub tiles: HashMap<TileKind, i32>,

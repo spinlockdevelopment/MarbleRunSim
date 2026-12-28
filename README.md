@@ -22,6 +22,20 @@ Open [Pieces](http://127.0.0.1:5173/pieces) and choose **Add**. Set the quantity
 
 Use **New custom piece** for a rigid tower, a one-for-one replacement, or a standalone design. Choose **None · collection only** for a design without a matching official piece. Give the design a short name using letters A–Z, numbers and spaces. Enter the tower height in full stackers. An eight-unit tower fits one unlit column of at least eight full stackers. Loose stackers can go above it. Two four-unit columns cannot share that tower. The check allows one rigid base per column and assumes the connectors and footprint fit. Course previews and instructions still show the original pieces. The generator uses official inventory only.
 
+### Printing missing pieces
+
+Download an STL from **Pieces** or attach your own binary or ASCII STL (up to 16 MiB). Attached files stay in this browser and are excluded from collection backups. Keep the original files.
+
+Open **Print pack** from a course shortage. The ZIP includes one STL per available design, quantities in filenames and `quantities.csv`, the course requirements in `course.json`, and a checklist for hardware and unavailable designs. Set copy counts in your slicer. The combined STL limit is 128 MiB. Downloading leaves the collection unchanged.
+
+With substitutions enabled, the planner uses available replacement files and the tallest attached tower that fits each unused support and outstanding shortage. Otherwise it can generate a low-filament tower. Disable substitutions to print the remaining standard pieces. Owned replacements still count.
+
+The 26 built-in designs and variable-height towers are experimental. They use millimetres and assume a 10 mm stacker pitch based on [community measurements](https://www.reddit.com/r/GravitraxTracks/comments/160l7eb). Test a single piece first. Check clearances, rail ends, joins and connector fit on your set. Mechanisms and electrical parts may require separate hardware.
+
+### Importing a local course snapshot
+
+With `./run-local.sh` running, save the [demo index](https://murmelbahn.fly.dev/api/courses/index) as `.local/index` and place the corresponding raw files in `.local/upstream/<code>.course`. Run `cargo run --locked -p murmelbahn-web --example import_courses -- .local/index .local/upstream`. Existing codes are skipped. If a new file fails validation the import rolls back. Restart the local servers to refresh the in-memory index immediately.
+
 ## Camera and playback
 
 Open a course or generated suggestion. Drag to pan, right-drag to rotate and scroll over the focused viewer to zoom. Choose Orbit, Overhead, Isometric or Follow marble from Camera. In Follow mode, choose a marble in the list to prioritize it while it is moving. Scrubbing pauses playback. Press play to resume at the selected speed. Route preview follows the computed paths at a scaled constant speed. Compatible courses also offer Rapier 3D.
