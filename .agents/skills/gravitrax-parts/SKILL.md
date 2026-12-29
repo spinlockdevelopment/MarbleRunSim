@@ -26,3 +26,16 @@ Run from MarbleRunSim. Use millimetres. Start with the closest physical interfac
 Run `python3 .agents/skills/gravitrax-parts/scripts/bernoulli.py` from MarbleRunSim with NumPy, SciPy and trimesh 4.12.2. The script builds both small rails and a credited ZIP in `.local/prototypes`. It checks the source dimensions, exported solids and clearance for a 13 mm sphere. See [the fit procedure](scripts/fit-test.txt).
 
 The [Reiff 73 mm rail](https://archive.org/details/thingiverse-4861645) has creator print photos. At 60 mm pitch the nominal insertion is 6.5 mm per end. Keep the first 11 mm rigid, including the shoulders. No extra clearance was applied. Printer and material are unknown. The 30 mm drop and handedness come from the two demo layouts in `data/piece_demos.json`. Until physical trials confirm them, keep these derived models out of the community catalog.
+
+## Volcano V1
+
+Run these commands at repo root in a Python environment with NumPy, trimesh 4, manifold3d 4, ReportLab and Pillow.
+
+```sh
+python3 -B .agents/skills/gravitrax-parts/scripts/volcano.py
+python3 -B .agents/skills/gravitrax-parts/scripts/volcano_guide.py
+```
+
+The first command regenerates five solids in `.local/prototypes/Volcano-v1` and checks the latch, lift, stops, marble paths and four rail seats against Reiff 4861645. Run the second only after the checks pass. It renders the same geometry and packs the guide, preview and STLs. Keep drawing dimensions, printed grip and spring notes in sync with geometry changes.
+
+The [original mechanism](https://www.coogelbahn.de/kugelbahnen/gravitrax/gravitrax-vulkan/) uses a push-down spring centre and impact trigger. V1 is an independent manual-reset design. The extra 20 mm of base height provides spring space. The spring specification and latch friction still need physical testing. Test unloaded travel first and record trigger force and feed drop with one and three marbles before changing spring rate. Do not assume a digital clearance check predicts release speed.

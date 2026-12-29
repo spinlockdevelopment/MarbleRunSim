@@ -57,6 +57,7 @@ Rust proposes layouts. The browser worker checks candidates and sends passing tr
 - Committed and pushed; PR open if the branch needs one.
 
 ## Rules
+- Check the ramp contact point along the surface normal and inspect the rendered assembly section before packing moving prototypes. 2026-12-29
 - Check missing ZIP items in quantity, name, status order as exported by print-pack.ts. 2026-12-28
 - Key repeated print components by file path. Each kit can contain several files from one creator. 2026-12-28
 - Check touching STL shells individually before rejecting a multi-body print. Verify their union and preserve the original source. 2026-12-28
