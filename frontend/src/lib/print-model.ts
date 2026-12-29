@@ -7,9 +7,10 @@ import { parseCustom } from './custom';
 // Original prototype geometry, in mm. These are separate from the open-bottom
 // display meshes. Keep connectors and stack pitch common to every model.
 const pitch = 10,
-  seat = 2,
-  plug = 20.5,
-  socket = 20.8;
+  // Haukap 4713879. hex() takes the apothem, half the across-flats width.
+  seat = 2.8,
+  plug = 29.5 / 2,
+  socket = 29.8 / 2;
 
 function hex(flat: number, z: number, divisions = 1): Vec3[] {
   const r = (flat * 2) / Math.sqrt(3);
@@ -37,17 +38,18 @@ function geometry(points: number[]) {
   return g;
 }
 function stack(units: number) {
-  const top = seat + units * pitch;
+  const shoulder = units > 1 ? 2.7 : seat;
+  const top = shoulder + (units === 1 ? 9.8 : units * pitch);
   // Hollow wall, with a shoulder and a recessed hex socket at the top.
   const profile = [
     [plug, 0],
-    [plug, seat],
-    [23, seat],
+    [plug, shoulder],
+    [23, shoulder],
     [23, top],
     [socket, top],
-    [socket, top - seat - 0.3],
-    [19, top - seat - 0.3],
-    [19, 0]
+    [socket, top - 3.2],
+    [13, top - 3.2],
+    [13, 0]
   ];
   const rings = profile.map(([r, z]) => hex(r, z));
   const points: number[] = [];
@@ -111,7 +113,7 @@ function radial(id: string, openings: number[], frame: boolean) {
     const distance = Math.min(
       ...directions.map(([a, b]) => (x * a + y * b > 0 ? Math.abs(x * b - y * a) : Infinity))
     );
-    return 12 - Math.sqrt(Math.max(0, 7.3 ** 2 - distance ** 2));
+    return seat + pitch - Math.sqrt(Math.max(0, 7.3 ** 2 - distance ** 2));
   };
   const foot = frame || funnel;
   const outer = foot ? 29.8 : 18.75;
@@ -138,9 +140,9 @@ function radial(id: string, openings: number[], frame: boolean) {
           id === 'Catch'
             ? 5.7 + y * 0.055 + (r / 15) ** 4 * 3
             : drop
-              ? 2.9 + (r - 8) * (funnel ? 0.13 : 0.16)
+              ? seat + 0.9 + (r - 8) * (funnel ? 0.13 : 0.16)
               : 3.1 + 8 * (r / 18.75) ** 4;
-        h = Math.min(h, bowl) - (foot ? 0 : 2);
+        h = Math.min(h, bowl) - (foot ? 0 : seat);
       }
       p[2] = h;
     }
@@ -165,21 +167,32 @@ function radial(id: string, openings: number[], frame: boolean) {
     }
   } else {
     if (frame) {
-      const shelf = shape(19, 2, true);
+      const shelf = shape(19, seat + 0.6, true);
       join(points, prev, shelf);
       prev = shelf;
       if (id === 'BasicClosed') {
         for (let i = 0; i < prev.length; i++) {
           const j = (i + 1) % prev.length;
-          points.push(...prev[i], ...prev[j], 0, 0, 2, 0, 0, 0, ...bottom[j], ...bottom[i]);
+          points.push(
+            ...prev[i],
+            ...prev[j],
+            0,
+            0,
+            seat + 0.6,
+            0,
+            0,
+            0,
+            ...bottom[j],
+            ...bottom[i]
+          );
         }
         return geometry(points);
       }
-      const lip = shape(17.5, 2, true);
+      const lip = shape(13, seat + 0.6, true);
       join(points, prev, lip);
       prev = lip;
     }
-    const bore = shape(frame ? 17.5 : inner, 0, true);
+    const bore = shape(frame ? 13 : inner, 0, true);
     join(points, prev, bore);
     join(points, bore, bottom);
   }

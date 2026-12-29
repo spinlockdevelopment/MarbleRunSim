@@ -1,0 +1,34 @@
+Community models — unchanged STL files from the corresponding Thingiverse archives.
+These models retain their individual licenses. Keep this notice when redistributing.
+
+4713879/Gravitrax_Spacer_10mm.stl
+Gravitrax, Spacer, 10mm — Tom Haukap (thaukap)
+https://www.thingiverse.com/thing:4713879
+https://archive.org/details/thingiverse-4713879
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+3330318/Spacer_20mm_V2.stl
+Gravitrax compatible Spacer Tiles — Dennis Mohn (ferofox)
+https://www.thingiverse.com/thing:3330318
+https://archive.org/details/thingiverse-3330318
+CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/
+
+4412568/Figo_30mm.stl
+4412568/Figo_50mm.stl
+4412568/Figo_100mm.stl
+Gravitrax compatible Spacers — Figo Smith (Figo)
+https://www.thingiverse.com/thing:4412568
+https://archive.org/details/thingiverse-4412568
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+3982966/GFinishV2.stl
+Gravitrax finish track — Bas van Ditzhuijzen (BasD)
+https://www.thingiverse.com/thing:3982966
+https://archive.org/details/thingiverse-3982966
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+5189174/Gravitrax_Balcony.stl
+GraviTrax Balcony (Horizontal/Holder Piece) — Ivo Bjelčevič (Acipenser)
+https://www.thingiverse.com/thing:5189174
+https://archive.org/details/thingiverse-5189174
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/

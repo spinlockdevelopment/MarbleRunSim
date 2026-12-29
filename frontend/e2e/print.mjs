@@ -39,15 +39,19 @@ try {
   const fits = async () =>
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), p.url());
   await fits();
-  await p.click('.custom-row .download');
-  const tower = await downloaded('Custom_8_Low_filament_tower.stl');
+  assert.equal(await p.$('[data-part^="Custom_8_"] .download'), null);
+  await p.click('.community-filter input');
+  await p.waitForSelector('[data-part^="Custom_8_"]', { hidden: true });
+  assert.equal(await p.$$eval('.custom-row .download', (els) => els.length), 4);
+  await p.click('[data-part^="Custom_2_"] .download');
+  const tower = await downloaded('Custom_2_Low_filament_tower.stl');
   assert.equal(tower.length, 84 + 50 * tower.readUInt32LE(80));
-  await p.click('.custom-row summary');
+  await p.click('[data-part^="Custom_2_"] .attach summary');
   await (
-    await p.$('.custom-row input[type=file]')
-  ).uploadFile(join(dir, 'Custom_8_Low_filament_tower.stl'));
+    await p.$('[data-part^="Custom_2_"] input[type=file]')
+  ).uploadFile(join(dir, 'Custom_2_Low_filament_tower.stl'));
   await p.waitForFunction(() =>
-    document.querySelector('.custom-row .download')?.textContent.includes('My file')
+    document.querySelector('[data-part^="Custom_2_"] .download')?.textContent.includes('My file')
   );
   await p.goto(origin + '/course/EGIUAEOZS6#print-pack');
   await p.waitForSelector('.pack[open] button.primary:enabled');
@@ -57,14 +61,16 @@ try {
   const manifest = JSON.parse(strFromU8(zip['course.json']));
   assert.ok(manifest.printPlan.some((j) => j.replaces === 'Stacker'));
   assert.ok(manifest.printPlan.some((j) => j.id === 'Cannon' && j.source === 'unavailable'));
-  assert.ok(zip['STL/53x-Curve.stl']);
+  assert.ok(!zip['STL/53x-Curve.stl']);
+  assert.ok(strFromU8(zip['ATTRIBUTION.txt']).includes('Bas van Ditzhuijzen'));
+  assert.ok(zip['STL/1x-GoalRail.stl']);
   assert.ok(strFromU8(zip['quantities.csv']).includes('Cannon'));
   assert.equal(await p.evaluate(() => localStorage.getItem('murmelbahn.inventory')), null);
   await rm(join(dir, 'EGIUAEOZS6-print.zip'));
   await p.evaluate(async () => {
     const index = await (await fetch('/api/courses/index')).json();
     const corrections = index.courses.find((c) => c.code === 'EGIUAEOZS6').parts;
-    corrections.Curve--;
+    corrections.Stacker--;
     localStorage.setItem(
       'murmelbahn.inventory',
       JSON.stringify({ version: 1, sets: {}, corrections })
@@ -78,7 +84,7 @@ try {
   const partial = unzipSync(await downloaded('EGIUAEOZS6-print.zip'));
   assert.deepEqual(
     Object.keys(partial).filter((name) => name.endsWith('.stl')),
-    ['STL/1x-Curve.stl']
+    ['STL/1x-Stacker.stl']
   );
   assert.deepEqual(errors, []);
   console.log('Tower download, local override and course ZIP verified', Object.keys(zip).length);

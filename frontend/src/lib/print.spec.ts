@@ -1,7 +1,42 @@
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { community } from './community';
 import { describe, expect, it } from 'vitest';
 import { prototypeSTL } from './print-model';
 import { prototypes } from './print-parts';
 import { DEFAULT_TOWER } from './custom';
+const root = new URL('../../../', import.meta.url).pathname;
+function bundled(id: string) {
+  return new Uint8Array(readFileSync(root + 'frontend/static' + community.get(id)!.file));
+}
+it('ships valid, credited community files only', () => {
+  const notice = readFileSync(root + 'frontend/static/prints/ATTRIBUTION.txt', 'utf8');
+  for (const [id, m] of community) {
+    for (const value of [m.file.slice('/prints/'.length), m.author, m.source, m.terms, m.archive])
+      expect(notice).toContain(value);
+    validateSTL(bundled(id));
+    expect(m.terms).toContain('creativecommons.org');
+  }
+  expect(community.has(DEFAULT_TOWER)).toBe(false);
+});
+function section(b: Uint8Array, z: number) {
+  const d = new DataView(b.buffer, b.byteOffset, b.length);
+  const ys: number[] = [];
+  for (let i = 96; i < b.length; i += 50) {
+    for (let j = i; j < i + 36; j += 12)
+      if (Math.abs(d.getFloat32(j + 8, true) - z) < 0.001) ys.push(d.getFloat32(j + 4, true));
+  }
+  return Math.max(...ys) - Math.min(...ys);
+}
+it('matches measured Haukap plug and socket flats', () => {
+  const ref = bundled('Stacker');
+  const proto = prototypeSTL('Stacker');
+  expect(section(ref, 12.6)).toBeCloseTo(29.5);
+  expect(section(proto, 0)).toBeCloseTo(section(ref, 12.6));
+  expect(section(ref, 2.8)).toBeCloseTo(29.8, 1);
+  expect(section(proto, 9.4)).toBeCloseTo(section(ref, 2.8), 1);
+  expect(section(proto, 12.6)).toBeCloseTo(46);
+  expect(section(prototypeSTL(DEFAULT_TOWER), 82.7)).toBeCloseTo(46);
+});
 describe('print solids', () => {
   for (const id of [...prototypes, DEFAULT_TOWER]) {
     it(id + ' is closed and oriented', () => {
@@ -30,6 +65,11 @@ describe('print solids', () => {
         if (n !== 1 || a === b || edges.get(b + '>' + a) !== 1) bad++;
       }
       expect(bad).toBe(0);
+      if (process.env.EXPORT_PROTOTYPES === '1') {
+        const dir = root + '.local/prototypes/';
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(dir + id + '.stl', file);
+      }
     });
   }
 });
@@ -51,14 +91,17 @@ describe('print packs', () => {
   it('avoids owned columns and gives one STL per design, with counts and outstanding hardware', async () => {
     const jobs = printPlan(check, have, [], true);
     expect(jobs.map((j) => [j.id, j.count])).toEqual([
-      [DEFAULT_TOWER, 1],
-      ['Custom_4_Low_filament_tower', 1],
+      ['Custom_5_Low_filament_tower', 1],
+      ['Custom_3_Low_filament_tower', 1],
+      ['Stacker', 4],
       ['Curve', 2],
       ['Cannon', 1]
     ]);
-    const files = unzipSync(await packBytes(check, jobs));
+    const files = unzipSync(await packBytes(check, jobs, async (id) => bundled(id)));
     expect(Object.keys(files).filter((k) => k.endsWith('.stl'))).toHaveLength(3);
-    validateSTL(files['STL/2x-Curve.stl']);
+    expect(files['STL/2x-Curve.stl']).toBeUndefined();
+    expect(strFromU8(files['ATTRIBUTION.txt'])).toContain('Figo Smith');
+    validateSTL(files['STL/4x-Stacker.stl']);
     expect(strFromU8(files['quantities.csv'])).toContain('"Cannon","1","unavailable"');
     expect(strFromU8(files['README.txt'])).toContain('hardware');
     expect(JSON.parse(strFromU8(files['course.json'])).ownedCustomUsed).toEqual({

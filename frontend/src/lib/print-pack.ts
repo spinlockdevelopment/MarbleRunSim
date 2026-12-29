@@ -1,11 +1,8 @@
-import { applyCustom, customKey, parseCustom } from './custom';
+import { applyCustom, parseCustom } from './custom';
 import { partLabel, type CourseCheck, type Parts } from './inventory';
-import { prototypes } from './print-parts';
-import { readModel } from './print-files';
+import { community, communityTowers } from './community';
+import { readModel, validateSTL } from './print-files';
 
-export function builtIn(id: string) {
-  return prototypes.includes(id) || !!parseCustom(id)?.height;
-}
 export function hardware(id: string) {
   const part = parseCustom(id)?.target ?? id;
   if (
@@ -25,19 +22,21 @@ export type Job = {
   id: string;
   count: number;
   replaces: string;
-  source: 'local' | 'prototype' | 'unavailable';
+  source: 'local' | 'community' | 'unavailable';
 };
 export function printPlan(check: CourseCheck, have: Parts, files: string[], useCustom: boolean) {
   const jobs: Job[] = [];
   const columns = [...(check.course.stack_columns ?? [])];
   if (useCustom) applyCustom({ ...have }, check.course, columns);
   const custom = files.filter((k) => parseCustom(k));
-  const towers = custom
+  const towers = [...new Set([...custom, ...communityTowers])]
     .map((id) => ({ id, height: parseCustom(id)!.height }))
     .filter((tower) => tower.height)
-    .sort((a, b) => b.height - a.height);
+    .sort(
+      (a, b) => Number(files.includes(b.id)) - Number(files.includes(a.id)) || b.height - a.height
+    );
   function add(id: string, count: number, replaces = '') {
-    const source = files.includes(id) ? 'local' : builtIn(id) ? 'prototype' : 'unavailable';
+    const source = files.includes(id) ? 'local' : community.has(id) ? 'community' : 'unavailable';
     const existing = jobs.find((j) => j.id === id);
     if (existing) existing.count += count;
     else jobs.push({ id, count, replaces, source });
@@ -50,8 +49,9 @@ export function printPlan(check: CourseCheck, have: Parts, files: string[], useC
         const size = Math.min(h, left, 999);
         if (size < 2) continue;
         const tower = towers.find((t) => t.height <= size);
-        add(tower?.id ?? customKey('Low filament tower', String(size))!, 1, part);
-        left -= tower?.height ?? size;
+        if (!tower) continue;
+        add(tower.id, 1, part);
+        left -= tower.height;
       }
     }
     if (!left) continue;
@@ -64,12 +64,19 @@ export function printPlan(check: CourseCheck, have: Parts, files: string[], useC
 }
 export async function modelBytes(id: string, local: boolean) {
   if (local) return readModel(id);
-  return (await import('./print-model')).prototypeSTL(id);
+  const model = community.get(id);
+  if (!model) throw Error('No approved STL');
+  const response = await fetch(model.file);
+  if (!response.ok) throw Error('STL unavailable');
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  validateSTL(bytes);
+  return bytes;
 }
 export async function packBytes(check: CourseCheck, jobs: Job[], get = modelBytes) {
   const { zipSync, strToU8 } = await import('fflate');
   const output: Record<string, Uint8Array> = {};
   const rows = [['Piece', 'Quantity', 'Source', 'Replaces', 'STL', 'Hardware']];
+  const credits: string[] = [];
   let bytes = 0;
   for (const job of jobs) {
     let path = '';
@@ -79,6 +86,20 @@ export async function packBytes(check: CourseCheck, jobs: Job[], get = modelByte
       bytes += data.length;
       if (bytes > 128 * 1024 * 1024) throw Error('Pack too large');
       output[path] = data;
+      if (job.source === 'community') {
+        const m = community.get(job.id)!;
+        credits.push(
+          [
+            path,
+            m.title + ' — ' + m.author,
+            m.source,
+            m.archive,
+            m.license + ' ' + m.terms,
+            'Unmodified STL ' + m.file.split('/').pop(),
+            m.notes
+          ].join('\n')
+        );
+      }
     }
     rows.push([
       partLabel(job.id),
@@ -89,6 +110,7 @@ export async function packBytes(check: CourseCheck, jobs: Job[], get = modelByte
       hardware(job.id)
     ]);
   }
+  if (credits.length) output['ATTRIBUTION.txt'] = strToU8(credits.join('\n\n'));
   const csv = (s: string) =>
     '"' + (/^[=+@\-\t\r]/.test(s) ? "'" : '') + s.replaceAll('"', '""') + '"';
   output['quantities.csv'] = strToU8(rows.map((row) => row.map(csv).join(',')).join('\r\n'));
@@ -110,7 +132,7 @@ export async function packBytes(check: CourseCheck, jobs: Job[], get = modelByte
     [
       check.course.title + ' (' + check.course.code + ')',
       'One STL per design. Set copies in the slicer using quantities.csv. Empty filenames need a model or a sourced part.',
-      'Built-in prototypes are in millimetres. Test fit one before printing a batch. Pitch 10 mm per full stacker. Allow for connector fit, clips, rail ends, board joins, mechanisms and hardware. Local STLs are supplied by you.',
+      'See ATTRIBUTION.txt for community sources, licenses and printing notes. Check fit and hardware before batch printing. Local STLs are supplied by you.',
       'Rigid towers replace one matching support each. Use loose stackers above them. No inventory changes have been made.',
       ...jobs
         .filter((j) => j.source === 'unavailable' || hardware(j.id))

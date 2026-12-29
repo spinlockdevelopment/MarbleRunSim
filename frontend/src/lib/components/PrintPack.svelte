@@ -59,10 +59,10 @@
   <p>
     {de
       ? 'Ein Modell pro Typ. Mengen stehen in der CSV-Datei. Passform und Zusatzteile vor dem Drucken prüfen.'
-      : 'One file per design. Set copies using quantities.csv. Test fit prototypes and check hardware before printing.'}
+      : 'One file per design. Set copies using quantities.csv. Check fit and check hardware before printing.'}
   </p>
   {#if storageError}<p role="alert">
-      {de ? 'Eigene Dateien nicht verfügbar' : 'Local files unavailable. Only prototypes listed.'}
+      {de ? 'Eigene Dateien nicht verfügbar' : 'Local files unavailable. Community files only.'}
     </p>{/if}
   <button class="pill primary" type="button" disabled={busy || !loaded} onclick={download}>
     {busy

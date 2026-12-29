@@ -9,18 +9,25 @@
   import { localModels } from '$lib/print-files';
   import AddPiece from '$lib/components/AddPiece.svelte';
   import { partLabel, type Parts } from '$lib/inventory';
+  import { community, communityTowers } from '$lib/community';
   import { DEFAULT_TOWER, parseCustom } from '$lib/custom';
   let picker: AddPiece;
   let have = $state<Parts>();
   const de = $derived(lang === 'de');
+  let communityOnly = $state(false);
   const custom = $derived(
     [
       ...new Set([
         DEFAULT_TOWER,
+        ...communityTowers,
         ...$localModels.filter((k) => parseCustom(k)),
         ...Object.keys(have ?? {}).filter((k) => parseCustom(k))
       ])
-    ].filter((k) => partLabel(k, lang).toLowerCase().includes(filter.trim().toLowerCase()))
+    ].filter(
+      (k) =>
+        (!communityOnly || community.has(k)) &&
+        partLabel(k, lang).toLowerCase().includes(filter.trim().toLowerCase())
+    )
   );
   let filter = $state('');
   const shown = $derived.by(() => {
@@ -28,7 +35,11 @@
     return data.groups
       .map((g) => ({
         ...g,
-        pieces: g.pieces.filter((p) => p.name.toLowerCase().includes(q) || p.words.includes(q))
+        pieces: g.pieces.filter(
+          (p) =>
+            (!communityOnly || p.parts.some((id) => community.has(id))) &&
+            (p.name.toLowerCase().includes(q) || p.words.includes(q))
+        )
       }))
       .filter((g) => g.pieces.length > 0);
   });
@@ -57,12 +68,16 @@
   </p>
   <p class="print-note">
     {de
-      ? 'STL-Prototypen sind ungetestet. Eigene Dateien bleiben in diesem Browser.'
-      : 'STL prototypes need a fit test. Attach your own files to override them in this browser.'}
+      ? 'Community-Drucke mit Quellen und Lizenzen. Eigene Dateien bleiben in diesem Browser.'
+      : 'Community STLs include print notes and licenses. Your own files take priority in this browser.'}
   </p>
   <label class="search">
     <span class="sr-only">{m.pieces.find}</span>
     <input type="search" placeholder={m.pieces.placeholder} bind:value={filter} />
+  </label>
+  <label class="community-filter">
+    <input type="checkbox" bind:checked={communityOnly} />
+    {de ? 'Nur Community-STLs' : 'Community STLs only'}
   </label>
 </header>
 
@@ -78,7 +93,7 @@
     </button>
   </div>
   {#each custom as id (id)}
-    <div class="custom-row">
+    <div class="custom-row" data-part={id}>
       <strong>{partLabel(id, lang)}</strong>
       <PrintModel {id} />
       {@render add(partLabel(id, lang), [id])}
@@ -123,6 +138,12 @@
 {/each}
 
 <style>
+  .community-filter {
+    display: inline-flex;
+    gap: 0.5rem;
+    margin-top: 0.8rem;
+    align-items: center;
+  }
   .print-note {
     color: var(--color-ink-soft);
   }

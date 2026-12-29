@@ -57,6 +57,7 @@ Rust proposes layouts. The browser worker checks candidates and sends passing tr
 - Committed and pushed; PR open if the branch needs one.
 
 ## Rules
+- Check both the archive and embedded license before bundling community files. A render alone cannot confirm a physical print. 2026-12-28
 - Target .add or .download in catalog browser tests. Custom rows contain both actions. 2026-12-28
 - Finish SvelteKit sync and builds before Chrome tests against Vite. Reloads interrupt browser checks. 2026-12-28
 - Compare decoded generator parameters and the selected slot. Reopening a link can reorder JSON keys. 2026-12-28

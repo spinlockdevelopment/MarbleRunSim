@@ -28,9 +28,13 @@ Download an STL from **Pieces** or attach your own binary or ASCII STL (up to 16
 
 Open **Print pack** from a course shortage. The ZIP includes one STL per available design, quantities in filenames and `quantities.csv`, the course requirements in `course.json`, and a checklist for hardware and unavailable designs. Set copy counts in your slicer. The combined STL limit is 128 MiB. Downloading leaves the collection unchanged.
 
-With substitutions enabled, the planner uses available replacement files and the tallest attached tower that fits each unused support and outstanding shortage. Otherwise it can generate a low-filament tower. Disable substitutions to print the remaining standard pieces. Owned replacements still count.
+With substitutions enabled, the planner uses available replacement files and the tallest attached tower that fits each unused support and outstanding shortage. If no attached tower fits, it chooses the tallest matching community tower. Loose stackers fill the remaining height. Disable substitutions to print the remaining standard pieces. Owned replacements still count.
 
-The 26 built-in designs and variable-height towers are experimental. They use millimetres and assume a 10 mm stacker pitch based on [community measurements](https://www.reddit.com/r/GravitraxTracks/comments/160l7eb). Test a single piece first. Check clearances, rail ends, joins and connector fit on your set. Mechanisms and electrical parts may require separate hardware.
+Select **Community STLs only** to see parts with downloadable community designs. The catalog includes a single spacer, 2-, 3-, 5- and 10-unit towers, a balcony and a finish rail. Creator photos or reports document physical prints. Check the notes for evidence and revision limits. Test fit a sample on your printer. The 8-unit design is link-only until a print is confirmed.
+
+[Community models and licenses](frontend/static/prints/ATTRIBUTION.txt) apply individually to the unchanged STLs. Course packs include matching credits in `ATTRIBUTION.txt`. Preserve these credits when sharing the models. Attached files remain your responsibility.
+
+Generated prototypes are excluded from the catalog and print packs. The [GraviTrax parts skill](.agents/skills/gravitrax-parts/SKILL.md) describes connector measurements, private regeneration and physical fit checks.
 
 ### Importing a local course snapshot
 

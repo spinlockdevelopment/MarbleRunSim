@@ -1,0 +1,4 @@
+interface:
+  display_name: "GraviTrax parts"
+  short_description: "Measure and regenerate compatible marble run parts"
+  default_prompt: "Use $gravitrax-parts to check a connector against a printed reference and regenerate a private test STL."

@@ -3,11 +3,14 @@
   import { saveBlob } from '$lib/download';
   import { partLabel } from '$lib/inventory';
   import { attachModel, localModels } from '$lib/print-files';
-  import { builtIn, hardware, modelBytes } from '$lib/print-pack';
+  import { community } from '../community';
+  import { DEFAULT_TOWER } from '../custom';
+  import { hardware, modelBytes } from '$lib/print-pack';
   let { id }: { id: string } = $props();
   const de = $derived(page.data.lang === 'de');
   const local = $derived($localModels.includes(id));
-  const available = $derived(local || builtIn(id));
+  const model = $derived(community.get(id));
+  const available = $derived(local || model);
   let busy = $state(false);
   let error = $state(false);
   async function run(action: () => Promise<void>) {
@@ -36,10 +39,30 @@
       onclick={() => run(download)}
       aria-label={'STL · ' + partLabel(id, page.data.lang)}
     >
-      ↓ STL · {local ? (de ? 'Eigene Datei' : 'My file') : de ? 'Prototyp' : 'Prototype'}
+      ↓ STL · {local ? (de ? 'Eigene Datei' : 'My file') : 'Community'}
     </button>
   {/if}
-  <details>
+  {#if model && !local}
+    <small>
+      <a href={model.source} target="_blank" rel="noreferrer">{model.author}</a> ·
+      <a href={model.terms} target="_blank" rel="noreferrer">{model.license}</a>
+    </small>
+    <details>
+      <summary>{de ? 'Druckhinweise' : 'Print notes'}</summary>
+      <p>
+        {model.title} · {model.notes}
+        <a href={model.archive} target="_blank" rel="noreferrer">{de ? 'Archiv' : 'Archive'}</a>
+      </p>
+    </details>
+  {:else if id === DEFAULT_TOWER && !local}
+    <small>
+      <a href="https://www.thingiverse.com/thing:3333438" target="_blank" rel="noreferrer">
+        wieman01 · 8 cm
+      </a>
+      · {de ? 'Druck unbestätigt' : 'Print unverified'}
+    </small>
+  {/if}
+  <details class="attach">
     <summary>
       {local
         ? de
