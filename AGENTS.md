@@ -57,6 +57,9 @@ Rust proposes layouts. The browser worker checks candidates and sends passing tr
 - Committed and pushed; PR open if the branch needs one.
 
 ## Rules
+- Keep untested generated STLs out of the community catalog and course ZIPs. Digital clearance does not establish physical fit. 2026-12-29
+- Use ReportLab 4.2.5 on Python 3.9 for the Volcano guide. Newer releases can fail at import. 2026-12-29
+- Avoid naming a Python helper select.py. It shadows the standard module used by subprocess and venv. 2026-12-29
 - Check the ramp contact point along the surface normal and inspect the rendered assembly section before packing moving prototypes. 2026-12-29
 - Check missing ZIP items in quantity, name, status order as exported by print-pack.ts. 2026-12-28
 - Key repeated print components by file path. Each kit can contain several files from one creator. 2026-12-28
@@ -69,7 +72,10 @@ Rust proposes layouts. The browser worker checks candidates and sends passing tr
 - Join Rust cannon release routes before Rapier playback. Otherwise the loaded marble launches twice. 2026-12-27
 
 ## Next
-- P1 — Test prototype connector fit, pitch and rail ends on the physical set before batch printing.
+Unpushed: main — Automatic approval review blocked the push. Confirm that https://github.com/spinlockdevelopment/MarbleRunSim.git is authorized to receive the ten local commits before pushing.
+- P1 — Dry-fit Volcano V1 without the spring, then test the latch, feed slope and three exits. Record spring force and release reliability.
+- P1 — Test both Bernoulli curves on the physical set. Check connector fit, pitch, 30 mm drop and ball travel before batch printing.
+- P2 — Confirm physical print evidence for the eight-unit tower and look for tested curved Bernoulli rails and a Volcano with redistribution rights.
 - P2 — Compare estimated physics settings with measured runs on the physical set.
 - P3 — confirm: define ## Done (merge? deploy command?)
 <!-- lean-and-mean: review -->
