@@ -60,8 +60,17 @@ try {
   const zip = unzipSync(await downloaded('EGIUAEOZS6-print.zip'));
   const manifest = JSON.parse(strFromU8(zip['course.json']));
   assert.ok(manifest.printPlan.some((j) => j.replaces === 'Stacker'));
-  assert.ok(manifest.printPlan.some((j) => j.id === 'Cannon' && j.source === 'unavailable'));
-  assert.ok(!zip['STL/53x-Curve.stl']);
+  assert.ok(manifest.printPlan.some((j) => j.id === 'Starter' && j.source === 'unavailable'));
+  for (const name of [
+    '53x-Curve',
+    '17x-StraightSmall',
+    '9x-StraightMedium',
+    '1x-StraightLarge',
+    '1x-Cannon'
+  ])
+    assert.ok(zip['STL/' + name + '.stl'], name);
+  assert.ok(strFromU8(zip['ATTRIBUTION.txt']).includes('CC BY 3.0'));
+  assert.ok(strFromU8(zip['README.txt']).includes('Magnet required'));
   assert.ok(strFromU8(zip['ATTRIBUTION.txt']).includes('Bas van Ditzhuijzen'));
   assert.ok(zip['STL/1x-GoalRail.stl']);
   assert.ok(strFromU8(zip['quantities.csv']).includes('Cannon'));
@@ -86,6 +95,14 @@ try {
     Object.keys(partial).filter((name) => name.endsWith('.stl')),
     ['STL/1x-Stacker.stl']
   );
+  await p.goto(origin + '/pieces');
+  await p.waitForSelector('.priorities');
+  await p.click('.priorities summary');
+  await fits();
+  await p.click('.priorities [data-part="Stacker"] button');
+  await p.waitForSelector('dialog section a[href$="EGIUAEOZS6"]');
+  assert.equal(await p.$eval('dialog input[name=quantity]', (el) => el.value), '1');
+  await p.waitForSelector('dialog .download');
   assert.deepEqual(errors, []);
   console.log('Tower download, local override and course ZIP verified', Object.keys(zip).length);
 } finally {

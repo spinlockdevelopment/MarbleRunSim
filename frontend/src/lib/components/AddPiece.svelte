@@ -65,13 +65,13 @@
       .then((i) => (index = i))
       .catch(() => (failed = true));
   });
-  export function open(label: string, ids: string[]) {
+  export function open(label: string, ids: string[], quantity = 1) {
     parts = ids;
     title = label;
     choice = ids[0] ?? '';
     name = defaultName;
     height = 8;
-    count = 1;
+    count = quantity;
     saved = false;
     error = '';
     if (contents) have = totalParts(loadInventory(), contents);
@@ -189,7 +189,7 @@
             ? 'Ein Turm pro unbeleuchteter Säule. Weitere Höhensteine passen darüber.'
             : 'One tower per unlit column. Loose stackers can go on top.'}
         </p>{/if}
-      {#if id && (custom || parts.length > 1)}{#key id}<PrintModel {id} />{/key}{/if}
+      {#if id}{#key id}<PrintModel {id} />{/key}{/if}
       {#if id && have}<p>{de ? 'Im Bestand' : 'In collection'} · <strong>{owned}</strong></p>{/if}
       <label>
         {de ? 'Anzahl hinzufügen' : 'Quantity to add'}<input

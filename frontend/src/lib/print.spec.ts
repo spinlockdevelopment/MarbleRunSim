@@ -98,12 +98,12 @@ describe('print packs', () => {
       ['Cannon', 1]
     ]);
     const files = unzipSync(await packBytes(check, jobs, async (id) => bundled(id)));
-    expect(Object.keys(files).filter((k) => k.endsWith('.stl'))).toHaveLength(3);
-    expect(files['STL/2x-Curve.stl']).toBeUndefined();
+    expect(Object.keys(files).filter((k) => k.endsWith('.stl'))).toHaveLength(5);
+    validateSTL(files['STL/2x-Curve.stl']);
     expect(strFromU8(files['ATTRIBUTION.txt'])).toContain('Figo Smith');
     validateSTL(files['STL/4x-Stacker.stl']);
-    expect(strFromU8(files['quantities.csv'])).toContain('"Cannon","1","unavailable"');
-    expect(strFromU8(files['README.txt'])).toContain('hardware');
+    expect(strFromU8(files['quantities.csv'])).toContain('"Cannon","1","community"');
+    expect(strFromU8(files['README.txt'])).toContain('Magnet required');
     expect(JSON.parse(strFromU8(files['course.json'])).ownedCustomUsed).toEqual({
       [DEFAULT_TOWER]: 1
     });

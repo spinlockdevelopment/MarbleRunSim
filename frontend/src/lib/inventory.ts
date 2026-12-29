@@ -240,3 +240,28 @@ export function unlockedCourses(
     (c) => checkCourse(have, c).missingTotal > 0 && checkCourse(after, c).missingTotal === 0
   );
 }
+
+// A reusable quantity can cover multiple courses built one at a time.
+export function piecePriorities(have: Parts, index: CourseIndex) {
+  const rows = new Map<string, { id: string; missing: number; unlocks: number; copies: number }>();
+  for (const course of index.courses) {
+    const { missing } = checkCourse(have, course);
+    for (const [id, n] of missing) {
+      if (id === UNKNOWN_PART) continue;
+      const row = rows.get(id) ?? { id, missing: 0, unlocks: 0, copies: 0 };
+      row.missing++;
+      if (missing.length === 1) {
+        row.unlocks++;
+        row.copies = Math.max(row.copies, n);
+      }
+      rows.set(id, row);
+    }
+  }
+  return [...rows.values()].sort(
+    (a, b) =>
+      b.unlocks - a.unlocks ||
+      a.copies - b.copies ||
+      b.missing - a.missing ||
+      a.id.localeCompare(b.id)
+  );
+}

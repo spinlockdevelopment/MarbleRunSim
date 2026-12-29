@@ -8,11 +8,20 @@
   import PrintModel from '$lib/components/PrintModel.svelte';
   import { localModels } from '$lib/print-files';
   import AddPiece from '$lib/components/AddPiece.svelte';
-  import { partLabel, type Parts } from '$lib/inventory';
+  import { partLabel, piecePriorities, type CourseIndex, type Parts } from '$lib/inventory';
   import { community, communityTowers } from '$lib/community';
   import { DEFAULT_TOWER, parseCustom } from '$lib/custom';
-  let picker: AddPiece;
   let have = $state<Parts>();
+  let index = $state.raw<CourseIndex>();
+  const priorities = $derived(have && index ? piecePriorities(have, index) : []);
+  const ranked = $derived(
+    priorities.filter(
+      (row) =>
+        (!communityOnly || community.has(row.id)) &&
+        partLabel(row.id, lang).toLowerCase().includes(filter.trim().toLowerCase())
+    )
+  );
+  let picker: AddPiece;
   const de = $derived(lang === 'de');
   let communityOnly = $state(false);
   const custom = $derived(
@@ -45,7 +54,7 @@
   });
 </script>
 
-<AddPiece bind:this={picker} bind:have />
+<AddPiece bind:this={picker} bind:have bind:index />
 {#snippet add(label: string, parts: string[])}
   <button
     class="add"
@@ -81,6 +90,45 @@
   </label>
 </header>
 
+{#if index && have && Object.keys(have).length && ranked.length}
+  <details class="priorities">
+    <summary>
+      {de ? 'Was dir am meisten bringt' : 'What unlocks the most courses?'} · {index.courses.length}
+      {de ? 'Bahnen' : 'courses'}
+    </summary>
+    <p>
+      {de
+        ? 'Menge für jeweils eine Bahn. Freigeschaltet zählt nur Bahnen, denen allein dieses Teil fehlt.'
+        : 'Choose a piece to see which courses need only that type. The copy count covers one build at a time. “Missing in” includes courses that also need other parts.'}
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>{de ? 'Teil' : 'Piece'}</th><th>{de ? 'Menge' : 'Copies'}</th><th>
+            {de ? 'Freigeschaltet' : 'Unlocks'}
+          </th><th>{de ? 'Fehlt in' : 'Missing in'}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each ranked as row (row.id)}
+          <tr data-part={row.id}>
+            <td>
+              <button
+                type="button"
+                onclick={() =>
+                  picker.open(partLabel(row.id, lang), [row.id], Math.min(999, row.copies || 1))}
+              >
+                {partLabel(row.id, lang)}
+              </button>
+              {#if community.has(row.id)}<small>STL</small>{/if}
+            </td>
+            <td>{row.copies || '–'}</td><td>{row.unlocks}</td><td>{row.missing}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </details>
+{/if}
 <section class="custom">
   <div class="heading">
     <h2>{de ? 'Eigene Teile' : 'Custom pieces'}</h2>
@@ -138,6 +186,51 @@
 {/each}
 
 <style>
+  .priorities {
+    margin-top: 1rem;
+    background: white;
+    padding: 1rem;
+    border: 1px solid var(--color-line);
+    max-height: 28rem;
+    overflow: auto;
+  }
+  .priorities summary,
+  .priorities button {
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+  }
+  .priorities button {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    overflow-wrap: anywhere;
+    min-height: 2.5rem;
+  }
+  .priorities p,
+  .priorities small {
+    color: var(--color-ink-soft);
+    font-size: 0.86rem;
+  }
+  .priorities table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.9rem;
+  }
+  .priorities :is(td, th) {
+    border-bottom: 1px solid var(--color-line);
+    padding: 0.25rem;
+  }
+  .priorities :is(td, th):first-child {
+    text-align: left;
+  }
+  .priorities th {
+    background: white;
+    position: sticky;
+    top: -1rem;
+  }
+
   .community-filter {
     display: inline-flex;
     gap: 0.5rem;

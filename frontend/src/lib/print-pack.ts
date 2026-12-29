@@ -5,8 +5,10 @@ import { readModel, validateSTL } from './print-files';
 
 export function hardware(id: string) {
   const part = parseCustom(id)?.target ?? id;
+  if (part === 'Cannon')
+    return 'Housing only. Magnet required. Keep loose magnets away from children.';
   if (
-    /Cannon|Scoop|Hammer|Catapult|Flip|Trampoline|Zipline|Lift|Jumper|Switch|Starter|Spinner|Mixer|Carousel|Launcher|Cascade|Bridge|TipTube|Dipper|Turntable/.test(
+    /Scoop|Hammer|Catapult|Flip|Trampoline|Zipline|Lift|Jumper|Switch|Starter|Spinner|Mixer|Carousel|Launcher|Cascade|Bridge|TipTube|Dipper|Turntable/.test(
       part
     )
   )

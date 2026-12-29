@@ -116,3 +116,19 @@ describe('pieces', () => {
     ]);
   });
 });
+
+it('ranks single-type shortages using reusable quantities and keeps partial matches separate', async () => {
+  const { piecePriorities } = await import('./inventory');
+  const courses = [
+    ...index.courses,
+    { code: 'D', title: 'D', pieces: 14, parts: { Curve: 14 } },
+    { code: 'E', title: 'E', pieces: 13, parts: { Curve: 12 }, unknown: 1 },
+    { code: 'F', title: 'F', pieces: 12, parts: { Curve: 12 } }
+  ];
+  const have = { Curve: 10, Starter: 1, StraightSmall: 4 };
+  expect(piecePriorities(have, { ...index, courses })).toEqual([
+    { id: 'Curve', missing: 4, unlocks: 2, copies: 4 },
+    { id: 'StraightSmall', missing: 1, unlocks: 1, copies: 1 },
+    { id: 'Cannon', missing: 1, unlocks: 0, copies: 0 }
+  ]);
+});

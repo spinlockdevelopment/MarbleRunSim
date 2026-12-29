@@ -1,15 +1,23 @@
 import { customKey } from './custom';
 
 // Only unchanged releases with physical print evidence and redistribution terms.
-function release(thing: number, author: string, title: string, notes: string, shareAlike = false) {
+function release(
+  thing: number,
+  author: string,
+  title: string,
+  notes: string,
+  license: 'CC BY 4.0' | 'CC BY 3.0' | 'CC BY-SA 3.0' = 'CC BY 4.0'
+) {
   return {
     author,
     title,
     notes,
     source: 'https://www.thingiverse.com/thing:' + thing,
     archive: 'https://archive.org/details/thingiverse-' + thing,
-    license: shareAlike ? 'CC BY-SA 3.0' : 'CC BY 4.0',
-    terms: 'https://creativecommons.org/licenses/' + (shareAlike ? 'by-sa/3.0/' : 'by/4.0/'),
+    license,
+    terms:
+      'https://creativecommons.org/licenses/' +
+      (license === 'CC BY-SA 3.0' ? 'by-sa/3.0/' : license === 'CC BY 3.0' ? 'by/3.0/' : 'by/4.0/'),
     thing
   };
 }
@@ -19,7 +27,38 @@ const figo = release(
   'Gravitrax compatible Spacers',
   'Creator photo of open-frame prints. No supports.'
 );
+const straight = release(
+  4861645,
+  'Simon Reiff (first_base)',
+  'GraviTrax compatible Rails',
+  'Creator photographs show a printed rail and an assembled track. Remove the small beam support. Verify clearance before use.'
+);
 const entries = [
+  [
+    'Curve',
+    'Base-Curved_v14',
+    release(
+      2738494,
+      'Rainer Unsinn (rainerunsinn)',
+      'GraviTrax compatible track bases',
+      'Creator photo shows both turns printed. The original STL is Y-up. Orient the grooves upwards, keep all seven touching shells together and preview the sliced layers.',
+      'CC BY 3.0'
+    )
+  ],
+  ['StraightSmall', 'Rail_73mm', straight],
+  ['StraightMedium', 'Rail_133mm', straight],
+  ['StraightLarge', 'Rail_193mm', straight],
+  [
+    'Cannon',
+    'Gravitrax_Magnetkatapult',
+    release(
+      3305825,
+      'Dennis Mohn (ferofox)',
+      'Gravitrax compatible Gauss Cannon',
+      'Creator photos show the printed housing. Original round-magnet version. Hardware required. Keep loose magnets away from children.',
+      'CC BY-SA 3.0'
+    )
+  ],
   [
     'Stacker',
     'Gravitrax_Spacer_10mm',
@@ -58,7 +97,7 @@ const entries = [
       'Dennis Mohn (ferofox)',
       'Gravitrax compatible Spacer Tiles',
       'Creator shows printed spacers stacked. Print upside down without supports.',
-      true
+      'CC BY-SA 3.0'
     )
   ],
   ...[3, 5, 10].map(
