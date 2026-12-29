@@ -5,6 +5,7 @@
   import {
     bestNextSets,
     checkAll,
+    MAX_MISSING,
     emptyInventory,
     loadInventory,
     parseInventory,
@@ -31,7 +32,6 @@
   const m = $derived(t(lang));
   const label = (part: string) => partLabel(part, lang);
 
-  const MAX_MISSING = 3;
   let inv = $state<Inventory>(emptyInventory());
   let loaded = $state(false);
   let index = $state.raw<CourseIndex | null>(null);

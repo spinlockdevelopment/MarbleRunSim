@@ -37,7 +37,7 @@ try {
   assert.equal(await p.$eval('.corrections output', (el) => el.textContent), '+1');
   if (process.env.SCREEN_DIR)
     await p.screenshot({ path: process.env.SCREEN_DIR + '/collection.png' });
-  const courses = [1, 3, 7].map((n, i) => ({
+  const courses = [1, 3, 22, 23].map((n, i) => ({
     code: 'TEST' + i,
     title: 'Course ' + i,
     pieces: n,
@@ -57,12 +57,12 @@ try {
   await p.waitForSelector('.shortage');
   await fits();
   const titles = () => p.$$eval('.cards .title', (els) => els.map((el) => el.textContent.trim()));
-  assert.deepEqual(await titles(), ['Course 1']);
+  assert.deepEqual(await titles(), ['Course 1', 'Course 2']);
   await p.click('.shortage summary');
   assert.match(await p.$eval('.shortage li', (el) => el.textContent), /Cannon.*1/i);
   await p.click('.choices button:nth-child(4)');
-  await p.waitForSelector('.card:nth-child(2)');
-  assert.deepEqual(await titles(), ['Course 2', 'Course 1']);
+  await p.waitForSelector('.card:nth-child(3) .shortage');
+  assert.deepEqual(await titles(), ['Course 1', 'Course 2', 'Course 3']);
   await p.click('.choices button:nth-child(2)');
   await p.waitForSelector('.ready');
   assert.deepEqual(await titles(), ['Course 0']);
@@ -75,6 +75,7 @@ try {
   await open('/courses?mine=buildable');
   await p.waitForSelector('.card:nth-child(2) .ready');
   assert.deepEqual(await titles(), ['Course 1', 'Course 0']);
+  courses.pop();
   // Compare two equal totals with different support layouts.
   const stock = await p.evaluate(
     async () => (await (await fetch('/api/set/list')).json()).starter_xxl.content

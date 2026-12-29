@@ -12,6 +12,7 @@
   } from '$lib/courses';
   import {
     checkCourse,
+    MAX_MISSING,
     partLabel,
     loadInventory,
     totalParts,
@@ -59,7 +60,7 @@
   let fullIndex = $state.raw<CourseIndex | null>(null);
   let shown = $state(PAGE_SIZE);
 
-  const ALMOST = 3;
+  const byShortage = $derived(mine === 'missing' || mine === 'almost');
 
   function current(): CourseFilter {
     return {
@@ -99,10 +100,6 @@
     return parts.join(' · ');
   }
 
-  function short(c: IndexedCourse): number | null {
-    return have ? checkCourse(have, c).missingTotal : null;
-  }
-
   let failed = $state(false);
   let filtersOpen = $state(false);
 
@@ -136,12 +133,15 @@
   const mineList = $derived.by(() => {
     if (!mine || !have || !fullIndex) return null;
 
-    return filterCourses(fullIndex.courses, data.filter).filter((c) => {
-      const s = short(c);
-      if (s === null) return false;
-      if (mine === 'missing') return s > 0;
-      return mine === 'almost' ? s > 0 && s <= ALMOST : s === 0;
-    });
+    const stock = have;
+    const matches = filterCourses(fullIndex.courses, data.filter);
+    if (!byShortage) return matches.filter((c) => checkCourse(stock, c).missingTotal === 0);
+    // Keep the selected sort within each shortage, before paginating.
+    return matches
+      .map((course) => checkCourse(stock, course))
+      .filter((c) => c.missingTotal > 0 && (mine === 'missing' || c.missingTotal <= MAX_MISSING))
+      .sort((a, b) => a.missingTotal - b.missingTotal)
+      .map((c) => c.course);
   });
 
   const list = $derived(mineList ? mineList.slice(0, shown) : data.courses);
@@ -178,7 +178,13 @@
         />
       </label>
       <label class="field">
-        <span>{m.courses.sort}</span>
+        <span>
+          {byShortage
+            ? lang === 'de'
+              ? 'Bei gleicher Fehlmenge'
+              : 'For equal shortages'
+            : m.courses.sort}
+        </span>
         <select name="sort" bind:value={sort} onchange={() => apply()}>
           <option value="pieces">{m.courses.sortPieces}</option>
           <option value="height">{m.courses.sortHeight}</option>
@@ -190,7 +196,7 @@
     {#if failed}<p role="alert">{m.build.indexError}</p>
     {:else if have}
       <div class="choices" role="group" aria-label={m.nav.build}>
-        {#each [['', m.courses.all], ['buildable', m.courses.buildableBadge], ['almost', m.courses.almost(ALMOST)], ['missing', lang === 'de' ? 'Fehlende Teile' : 'Missing pieces']] as [value, label] (value)}
+        {#each [['', m.courses.all], ['buildable', m.courses.buildableBadge], ['almost', m.courses.almost(MAX_MISSING)], ['missing', lang === 'de' ? 'Fehlende Teile' : 'Missing pieces']] as [value, label] (value)}
           <button
             type="button"
             class="pill"
@@ -377,7 +383,7 @@
               {/each}
             {/if}
             {#if check && check.missingTotal > 0}
-              <details class="shortage" class:near={check.missingTotal <= ALMOST}>
+              <details class="shortage" class:near={check.missingTotal <= MAX_MISSING}>
                 <summary>{m.courses.short(check.missingTotal)}</summary>
                 <ul>
                   {#each check.missing as [part, n] (part)}

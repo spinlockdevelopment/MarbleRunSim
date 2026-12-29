@@ -6,6 +6,7 @@ import type { Verdict } from '$lib/scene/types';
 // a quantity plus corrections per part (lost or extra pieces), stored as a
 // delta against the sets so a fix to a set's contents reaches everyone.
 
+export const MAX_MISSING = 20;
 export const INVENTORY_VERSION = 1;
 export const STORAGE_KEY = 'murmelbahn.inventory';
 /** Key of the earlier format: a plain map of set id to count. */

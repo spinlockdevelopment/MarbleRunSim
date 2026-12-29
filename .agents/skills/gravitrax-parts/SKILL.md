@@ -20,3 +20,9 @@ Run from MarbleRunSim. Use millimetres. Start with the closest physical interfac
 2. Run `cd frontend && EXPORT_PROTOTYPES=1 npm run test:unit -- --run print.spec.ts`. This regenerates private binary STLs in `.local/prototypes` at the repo root. Inspect slicer cross sections and wall paths. Closed oriented triangles and positive volume alone cannot establish fit.
 3. Print one sample. Fit to official parts above and below, rotate through all six orientations, remove repeatedly and inspect for damage. Compare five assembled rises against originals. Check ball travel, rail engagement and clearance under load where applicable. Record material, nozzle, layer, printer, measured deviations and test result with the revision. Change one clearance at a time.
 4. Keep generated work private. Catalog entries require evidence of a real print, a matching functional part and redistribution terms covering the file and upstream remixes. Preserve attribution and license in course ZIPs. Run the catalog and print browser checks after changes.
+
+## Curved Bernoulli test rails
+
+Run `python3 .agents/skills/gravitrax-parts/scripts/bernoulli.py` from MarbleRunSim with NumPy, SciPy and trimesh 4.12.2. The script builds both small rails and a credited ZIP in `.local/prototypes`. It checks the source dimensions, exported solids and clearance for a 13 mm sphere. See [the fit procedure](scripts/fit-test.txt).
+
+The [Reiff 73 mm rail](https://archive.org/details/thingiverse-4861645) has creator print photos. At 60 mm pitch the nominal insertion is 6.5 mm per end. Keep the first 11 mm rigid, including the shoulders. No extra clearance was applied. Printer and material are unknown. The 30 mm drop and handedness come from the two demo layouts in `data/piece_demos.json`. Until physical trials confirm them, keep these derived models out of the community catalog.

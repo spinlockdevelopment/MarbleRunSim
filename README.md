@@ -14,7 +14,7 @@ The simulator starts with Starter XXL track H. Choose a manual track or open a s
 
 In [My Collection](http://127.0.0.1:5173/build), add sets and loose pieces. Use **All pieces** to subtract lost pieces or restore them later. The browser saves changes locally. **Share & back up** exports the collection or moves a copy to another device.
 
-[Courses](http://127.0.0.1:5173/courses) searches the local course cache. **Can build** shows courses with no shortages. **Missing 1–3** excludes buildable courses. **Missing pieces** includes every shortage. Expand the count on a course to see quantities by piece.
+[Courses](http://127.0.0.1:5173/courses) searches the local course cache. **Can build** shows courses with no shortages. **Missing 1–20** shows courses short by up to twenty pieces. **Missing pieces** includes every shortage. Both start with the fewest missing pieces and use the selected sort to break ties. Expand the count on a course to see quantities by piece.
 
 ### Adding pieces
 

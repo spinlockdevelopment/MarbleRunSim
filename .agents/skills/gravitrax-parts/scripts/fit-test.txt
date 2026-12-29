@@ -1,0 +1,30 @@
+Curved Bernoulli rails · fit trial 1
+Millimetres · one of each · untested on physical parts
+
+Print one rail first at 100% scale. Check the bounding box is about
+60.2 × 43.05 × 38.5 mm. The STL has the channel up and the low end on the
+bed. For FDM, preview supports under the span and high connector. Keep
+support contacts off the rolling surfaces. Check both narrow pins for
+support residue before attempting a fit.
+
+Set two compatible tiles in cells (1,1) and (0,0), about 103.92 mm
+centre to centre. Raise (1,1) by 30 mm (three full stackers). The rail
+turns 60 degrees. The file names follow the app's demo layouts.
+With the high tile at lower right and the low tile at upper left,
+the Right file leaves the high tile toward 12 o'clock and enters the
+low tile at 4 o'clock. Left leaves toward 10 and enters at 6.
+
+Seat each end separately without forcing the pins. Then try both.
+Check for rocking, gaps, twist or interference. Roll a 13 mm marble
+slowly, then at course speed. Record the side, entry or exit, fit,
+release speed and any point where the ball catches or jumps.
+For calibration include printer, material, nozzle, layer height and
+the printed outside width of the fork (nominal 13.0 mm).
+
+Adapted from GraviTrax compatible Rails by Simon Reiff (first_base).
+https://www.thingiverse.com/thing:4861645
+https://archive.org/details/thingiverse-4861645
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Both prototypes retain the first 11 mm of Rail_73mm.stl at each end
+with one end reflected. The centre is a new curved, descending sweep
+with extended side lips. The original creator did not test this adaptation.
