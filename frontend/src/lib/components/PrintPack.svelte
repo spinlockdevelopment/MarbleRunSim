@@ -7,6 +7,9 @@
   import { printPlan, packBytes, hardware } from '$lib/print-pack';
   import PrintModel from './PrintModel.svelte';
   let { check, have }: { check: CourseCheck; have: Parts } = $props();
+  import { community } from '../community';
+  let noncommercial = $state(false);
+  let magnetic = $state(false);
   let custom = $state(true);
   let busy = $state(false);
   let failed = $state(false);
@@ -23,7 +26,7 @@
       loaded = true;
     }
   });
-  const jobs = $derived(printPlan(check, have, $localModels, custom));
+  const jobs = $derived(printPlan(check, have, $localModels, custom, noncommercial, magnetic));
   const printable = $derived(jobs.filter((j) => j.source !== 'unavailable'));
   const count = $derived(printable.reduce((s, j) => s + j.count, 0));
   const unavailable = $derived(
@@ -56,10 +59,26 @@
     <input type="checkbox" bind:checked={custom} disabled={busy} />
     {de ? 'Passende Türme und Ersatzteile verwenden' : 'Use fitted towers and custom replacements'}
   </label>
+  {#if jobs.some((j) => j.source !== 'local' && community.get(j.id)?.noncommercial)}
+    <label>
+      <input type="checkbox" bind:checked={noncommercial} disabled={busy} />
+      {de
+        ? 'Modelle für nichtkommerzielle Nutzung einschließen'
+        : 'Include noncommercial models for personal use'}
+    </label>
+  {/if}
+  {#if custom && noncommercial && jobs.some((j) => j.id === 'Spinner' && j.source !== 'local')}
+    <label>
+      <input type="checkbox" bind:checked={magnetic} disabled={busy} />
+      {de
+        ? 'Magnetstarter statt Spinner (sechs Kugeln gleichzeitig)'
+        : 'Use a magnetic starter for Spinner (six balls at once, magnets required)'}
+    </label>
+  {/if}
   <p>
     {de
       ? 'Ein Modell pro Typ. Mengen stehen in der CSV-Datei. Passform und Zusatzteile vor dem Drucken prüfen.'
-      : 'One file per design. Set copies using quantities.csv. Check fit and check hardware before printing.'}
+      : 'One file per design. Set copies using quantities.csv. Check fit and hardware before printing.'}
   </p>
   {#if storageError}<p role="alert">
       {de ? 'Eigene Dateien nicht verfügbar' : 'Local files unavailable. Community files only.'}
@@ -90,7 +109,13 @@
               {partLabel(job.replaces, lang)}
             </small>{/if}
           {#if job.source === 'unavailable'}<small>
-              {de ? 'Keine Datei' : 'No file · source or attach'}
+              {community.has(job.id)
+                ? de
+                  ? 'Nicht im ZIP'
+                  : 'Excluded from ZIP'
+                : de
+                  ? 'Keine Datei'
+                  : 'No file · source or attach'}
             </small>{/if}
           {#if hardware(job.id)}<small>
               {de ? 'Zusätzliche Bauteile prüfen' : 'Check hardware'}

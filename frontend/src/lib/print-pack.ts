@@ -5,10 +5,13 @@ import { readModel, validateSTL } from './print-files';
 
 export function hardware(id: string) {
   const part = parseCustom(id)?.target ?? id;
+  if (part === 'Spinner')
+    return 'Check release timing and hardware. Keep loose magnets away from children.';
+  if (part === 'Bridge') return 'Assembly required. Check span and deployment.';
   if (part === 'Cannon')
     return 'Housing only. Magnet required. Keep loose magnets away from children.';
   if (
-    /Scoop|Hammer|Catapult|Flip|Trampoline|Zipline|Lift|Jumper|Switch|Starter|Spinner|Mixer|Carousel|Launcher|Cascade|Bridge|TipTube|Dipper|Turntable/.test(
+    /Volcano|Scoop|Hammer|Catapult|Flip|Trampoline|Zipline|Lift|Jumper|Switch|Starter|Spinner|Mixer|Carousel|Launcher|Cascade|Bridge|TipTube|Dipper|Turntable/.test(
       part
     )
   )
@@ -26,7 +29,14 @@ export type Job = {
   replaces: string;
   source: 'local' | 'community' | 'unavailable';
 };
-export function printPlan(check: CourseCheck, have: Parts, files: string[], useCustom: boolean) {
+export function printPlan(
+  check: CourseCheck,
+  have: Parts,
+  files: string[],
+  useCustom: boolean,
+  noncommercial = false,
+  magneticStarter = false
+) {
   const jobs: Job[] = [];
   const columns = [...(check.course.stack_columns ?? [])];
   if (useCustom) applyCustom({ ...have }, check.course, columns);
@@ -38,7 +48,12 @@ export function printPlan(check: CourseCheck, have: Parts, files: string[], useC
       (a, b) => Number(files.includes(b.id)) - Number(files.includes(a.id)) || b.height - a.height
     );
   function add(id: string, count: number, replaces = '') {
-    const source = files.includes(id) ? 'local' : community.has(id) ? 'community' : 'unavailable';
+    const model = community.get(id);
+    const allowed =
+      model &&
+      (!model.noncommercial || noncommercial) &&
+      (id !== 'Spinner' || (useCustom && magneticStarter));
+    const source = files.includes(id) ? 'local' : allowed ? 'community' : 'unavailable';
     const existing = jobs.find((j) => j.id === id);
     if (existing) existing.count += count;
     else jobs.push({ id, count, replaces, source });
@@ -64,9 +79,9 @@ export function printPlan(check: CourseCheck, have: Parts, files: string[], useC
   }
   return jobs;
 }
-export async function modelBytes(id: string, local: boolean) {
+export async function modelBytes(id: string, local: boolean, component = 0) {
   if (local) return readModel(id);
-  const model = community.get(id);
+  const model = community.get(id)?.components[component];
   if (!model) throw Error('No approved STL');
   const response = await fetch(model.file);
   if (!response.ok) throw Error('STL unavailable');
@@ -74,65 +89,79 @@ export async function modelBytes(id: string, local: boolean) {
   validateSTL(bytes);
   return bytes;
 }
-export async function packBytes(check: CourseCheck, jobs: Job[], get = modelBytes) {
+export async function packBytes(check: CourseCheck | null, jobs: Job[], get = modelBytes) {
   const { zipSync, strToU8 } = await import('fflate');
   const output: Record<string, Uint8Array> = {};
   const rows = [['Piece', 'Quantity', 'Source', 'Replaces', 'STL', 'Hardware']];
   const credits: string[] = [];
   let bytes = 0;
   for (const job of jobs) {
-    let path = '';
-    if (job.source !== 'unavailable') {
-      path = 'STL/' + job.count + 'x-' + job.id.replace(/[^A-Za-z0-9_-]/g, '_') + '.stl';
-      const data = await get(job.id, job.source === 'local');
-      bytes += data.length;
-      if (bytes > 128 * 1024 * 1024) throw Error('Pack too large');
-      output[path] = data;
-      if (job.source === 'community') {
-        const m = community.get(job.id)!;
-        credits.push(
-          [
-            path,
-            m.title + ' — ' + m.author,
-            m.source,
-            m.archive,
-            m.license + ' ' + m.terms,
-            'Unmodified STL ' + m.file.split('/').pop(),
-            m.notes
-          ].join('\n')
-        );
+    const models = job.source === 'community' ? community.get(job.id)!.components : [null];
+    for (const [i, m] of models.entries()) {
+      let path = '';
+      const count = job.count * (m?.copies ?? 1);
+      const stem = job.id.replace(/[^A-Za-z0-9_-]/g, '_');
+      const original = m?.file.split('/').pop();
+      const name = models.length > 1 ? stem + '-' + original : stem + '.stl';
+      if (job.source !== 'unavailable') {
+        path = 'STL/' + count + 'x-' + name;
+        const data = await get(job.id, job.source === 'local', i);
+        bytes += data.length;
+        if (bytes > 128 * 1024 * 1024) throw Error('Pack too large');
+        output[path] = data;
+        if (m)
+          credits.push(
+            [
+              path,
+              m.title + ' — ' + m.author,
+              m.source,
+              m.archive,
+              m.license + ' ' + m.terms,
+              'Unmodified STL ' + original,
+              m.notes
+            ].join('\n')
+          );
       }
+      rows.push([
+        partLabel(job.id) + (models.length > 1 ? ' / ' + original : ''),
+        String(count),
+        job.source,
+        job.replaces,
+        path,
+        hardware(job.id)
+      ]);
     }
-    rows.push([
-      partLabel(job.id),
-      String(job.count),
-      job.source,
-      job.replaces,
-      path,
-      hardware(job.id)
-    ]);
   }
   if (credits.length) output['ATTRIBUTION.txt'] = strToU8(credits.join('\n\n'));
   const csv = (s: string) =>
     '"' + (/^[=+@\-\t\r]/.test(s) ? "'" : '') + s.replaceAll('"', '""') + '"';
   output['quantities.csv'] = strToU8(rows.map((row) => row.map(csv).join(',')).join('\r\n'));
-  output['course.json'] = strToU8(
-    JSON.stringify(
-      {
-        code: check.course.code,
-        title: check.course.title,
-        originalShortage: check.missing,
-        ownedCustomUsed: check.custom,
-        substitutions: check.swaps,
-        printPlan: jobs
-      },
-      null,
-      2
-    )
-  );
+  if (check)
+    output['course.json'] = strToU8(
+      JSON.stringify(
+        {
+          code: check.course.code,
+          title: check.course.title,
+          originalShortage: check.missing,
+          ownedCustomUsed: check.custom,
+          substitutions: check.swaps,
+          printPlan: jobs
+        },
+        null,
+        2
+      )
+    );
   output['README.txt'] = strToU8(
     [
-      check.course.title + ' (' + check.course.code + ')',
+      check ? check.course.title + ' (' + check.course.code + ')' : partLabel(jobs[0].id),
+      ...(jobs.some((j) => j.source === 'community' && community.get(j.id)?.noncommercial)
+        ? ['Contains noncommercial designs. See ATTRIBUTION.txt for individual terms.']
+        : []),
+      ...jobs
+        .filter((j) => j.source === 'community' && community.get(j.id)!.components.length > 1)
+        .map(
+          (j) => j.count + ' × ' + community.get(j.id)!.title + ' — ' + community.get(j.id)!.notes
+        ),
       'One STL per design. Set copies in the slicer using quantities.csv. Empty filenames need a model or a sourced part.',
       'See ATTRIBUTION.txt for community sources, licenses and printing notes. Check fit and hardware before batch printing. Local STLs are supplied by you.',
       'Rigid towers replace one matching support each. Use loose stackers above them. No inventory changes have been made.',

@@ -6,7 +6,8 @@ function release(
   author: string,
   title: string,
   notes: string,
-  license: 'CC BY 4.0' | 'CC BY 3.0' | 'CC BY-SA 3.0' = 'CC BY 4.0'
+  license:
+    'CC BY-NC-SA 4.0' | 'CC BY-NC 4.0' | 'CC BY 4.0' | 'CC BY 3.0' | 'CC BY-SA 3.0' = 'CC BY 4.0'
 ) {
   return {
     author,
@@ -17,7 +18,9 @@ function release(
     license,
     terms:
       'https://creativecommons.org/licenses/' +
-      (license === 'CC BY-SA 3.0' ? 'by-sa/3.0/' : license === 'CC BY 3.0' ? 'by/3.0/' : 'by/4.0/'),
+      license.slice(3).toLowerCase().replace(' ', '/') +
+      '/',
+    noncommercial: license.includes('-NC'),
     thing
   };
 }
@@ -33,7 +36,41 @@ const straight = release(
   'GraviTrax compatible Rails',
   'Creator photographs show a printed rail and an assembled track. Remove the small beam support. Verify clearance before use.'
 );
+const bridge = release(
+  4889116,
+  'Michele L. (lmic)',
+  'Gravitrax compatible flex bridge',
+  'Creator photos show the assembled print. Use 0.2 mm layers and supports. Fit the ring to the base, then three links and one end hook. Sand joints as needed. Preview touching shells and verify the span and deployment.'
+);
+const starter = release(
+  4328999,
+  'Jelle Oostmeijer (Oostmeijer)',
+  'Marble track - 6 balls starter (or 12)',
+  'Creator demonstrated the 8×3 mm magnetic version. Releases all six balls together. Requires the matching six-exit tile and magnets. Check timing and clearance. Keep loose magnets away from children.',
+  'CC BY-NC 4.0'
+);
+const starterTile = release(
+  4237515,
+  starter.author,
+  'Marble track - basic tile',
+  'Matching six-exit base for the magnetic starter.',
+  'CC BY-NC 4.0'
+);
 const entries = [
+  ['Bridge', 'Base', bridge],
+  ['Spinner', 'starter_6_-_8x3_-_base_v11', starter],
+  [
+    'StackerSmall',
+    'height_tile_5mm_with_hole',
+    release(
+      5575872,
+      'Matt Esquivel (PlatinumDalek)',
+      'Gravitrax 5mm base height tile',
+      'Creator photos show a 5 mm rise under a spiral and trampoline. Open center. Preview the tab edges in the slicer for seams.',
+      'CC BY-NC-SA 4.0'
+    )
+  ],
+
   [
     'Curve',
     'Base-Curved_v14',
@@ -104,10 +141,25 @@ const entries = [
     (h) => [customKey('Low filament tower', String(h))!, 'Figo_' + h + '0mm', figo] as const
   )
 ] as const;
+function component(info: ReturnType<typeof release>, file: string, copies = 1) {
+  return { ...info, file: '/prints/' + info.thing + '/' + file + '.stl', copies };
+}
+const extras: Record<string, ReturnType<typeof component>[]> = {
+  Bridge: [
+    component(bridge, 'Anello_per_base'),
+    component(bridge, 'Elemento_ponte_1-3', 3),
+    component(bridge, 'Elemento_aggancio_4')
+  ],
+  Spinner: [
+    component(starter, 'starter_6_-_8x3_-_bottom_v11'),
+    component(starter, 'starter_6_-_8x3_-_releaser_v11'),
+    component(starterTile, 'base_element_v30')
+  ]
+};
 export const community = new Map(
-  entries.map(([id, file, info]) => [
-    id,
-    { ...info, file: '/prints/' + info.thing + '/' + file + '.stl' }
-  ])
+  entries.map(([id, file, info]) => {
+    const first = component(info, file);
+    return [id, { ...first, components: [first, ...(extras[id] ?? [])] }] as const;
+  })
 );
 export const communityTowers = [...community.keys()].filter((id) => id.startsWith('Custom_'));

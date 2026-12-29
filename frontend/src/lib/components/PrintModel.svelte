@@ -5,11 +5,12 @@
   import { attachModel, localModels } from '$lib/print-files';
   import { community } from '../community';
   import { DEFAULT_TOWER } from '../custom';
-  import { hardware, modelBytes } from '$lib/print-pack';
+  import { hardware, modelBytes, packBytes } from '$lib/print-pack';
   let { id }: { id: string } = $props();
   const de = $derived(page.data.lang === 'de');
   const local = $derived($localModels.includes(id));
   const model = $derived(community.get(id));
+  const kit = $derived(!local && model && model.components.length > 1);
   const available = $derived(local || model);
   let busy = $state(false);
   let error = $state(false);
@@ -25,6 +26,11 @@
     }
   }
   async function download() {
+    if (kit) {
+      const zip = await packBytes(null, [{ id, count: 1, replaces: '', source: 'community' }]);
+      saveBlob(new Blob([new Uint8Array(zip)], { type: 'application/zip' }), id + '-kit.zip');
+      return;
+    }
     const data = await modelBytes(id, local);
     saveBlob(new Blob([data], { type: 'model/stl' }), id + '.stl');
   }
@@ -37,12 +43,20 @@
       type="button"
       disabled={busy}
       onclick={() => run(download)}
-      aria-label={'STL · ' + partLabel(id, page.data.lang)}
+      aria-label={(kit ? 'ZIP · ' : 'STL · ') + partLabel(id, page.data.lang)}
     >
-      ↓ STL · {local ? (de ? 'Eigene Datei' : 'My file') : 'Community'}
+      ↓ {kit ? 'ZIP' : 'STL'} · {local ? (de ? 'Eigene Datei' : 'My file') : 'Community'}
     </button>
   {/if}
   {#if model && !local}
+    {#if id === 'Spinner'}<small>
+        {de
+          ? 'Alternative: Magnetstarter für sechs Kugeln'
+          : 'Six-ball magnetic alternative · simultaneous release'}
+      </small>{/if}
+    {#if model.noncommercial}<small>
+        {de ? 'Nur nichtkommerzielle Nutzung' : 'Noncommercial use only'}
+      </small>{/if}
     <small>
       <a href={model.source} target="_blank" rel="noreferrer">{model.author}</a> ·
       <a href={model.terms} target="_blank" rel="noreferrer">{model.license}</a>
@@ -51,6 +65,12 @@
       <summary>{de ? 'Druckhinweise' : 'Print notes'}</summary>
       <p>
         {model.title} · {model.notes}
+        {#if kit}{#each model.components as component (component.file)}<small>
+              {component.copies} ×
+              <a href={component.source} target="_blank" rel="noreferrer">
+                {component.file.split('/').pop()}
+              </a>
+            </small>{/each}{/if}
         <a href={model.archive} target="_blank" rel="noreferrer">{de ? 'Archiv' : 'Archive'}</a>
       </p>
     </details>
@@ -81,7 +101,7 @@
       type="file"
       accept=".stl"
       disabled={busy}
-      aria-label={'STL · ' + partLabel(id, page.data.lang)}
+      aria-label={(kit ? 'ZIP · ' : 'STL · ') + partLabel(id, page.data.lang)}
       onchange={(e) => {
         const file = e.currentTarget.files?.[0];
         e.currentTarget.value = '';

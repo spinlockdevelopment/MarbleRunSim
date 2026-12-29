@@ -52,3 +52,34 @@ Gravitrax compatible Gauss Cannon — Dennis Mohn (ferofox)
 https://www.thingiverse.com/thing:3305825
 https://archive.org/details/thingiverse-3305825
 CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/
+
+4889116/Base.stl
+4889116/Anello_per_base.stl
+4889116/Elemento_ponte_1-3.stl
+4889116/Elemento_aggancio_4.stl
+Gravitrax compatible flex bridge — Michele L. (lmic)
+https://www.thingiverse.com/thing:4889116
+https://archive.org/details/thingiverse-4889116
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+The files below are for noncommercial use only.
+
+5575872/height_tile_5mm_with_hole.stl
+Gravitrax 5mm base height tile — Matt Esquivel (PlatinumDalek)
+https://www.thingiverse.com/thing:5575872
+https://archive.org/details/thingiverse-5575872
+CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+4328999/starter_6_-_8x3_-_base_v11.stl
+4328999/starter_6_-_8x3_-_bottom_v11.stl
+4328999/starter_6_-_8x3_-_releaser_v11.stl
+Marble track - 6 balls starter (or 12) — Jelle Oostmeijer (Oostmeijer)
+https://www.thingiverse.com/thing:4328999
+https://archive.org/details/thingiverse-4328999
+CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
+
+4237515/base_element_v30.stl
+Marble track - basic tile — Jelle Oostmeijer (Oostmeijer)
+https://www.thingiverse.com/thing:4237515
+https://archive.org/details/thingiverse-4237515
+CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/

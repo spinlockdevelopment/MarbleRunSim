@@ -103,6 +103,25 @@ try {
   await p.waitForSelector('dialog section a[href$="EGIUAEOZS6"]');
   assert.equal(await p.$eval('dialog input[name=quantity]', (el) => el.value), '1');
   await p.waitForSelector('dialog .download');
+  await p.evaluate(() => localStorage.removeItem('murmelbahn.inventory'));
+  await p.goto(origin + '/pieces');
+  await p.waitForSelector('.nav-toggle');
+  await p.click('.download[aria-label="ZIP · Bridge"]');
+  const bridge = unzipSync(await downloaded('Bridge-kit.zip'));
+  assert.ok(bridge['STL/3x-Bridge-Elemento_ponte_1-3.stl']);
+  assert.equal(Object.keys(bridge).filter((x) => x.endsWith('.stl')).length, 4);
+  await p.goto(origin + '/course/A3L49T2JQ4#print-pack');
+  await p.waitForSelector('.pack[open] button.primary:enabled');
+  await p.click('.pack label:nth-of-type(2) input');
+  await p.waitForSelector('.pack label:nth-of-type(3) input');
+  await p.click('.pack label:nth-of-type(3) input');
+  await fits();
+  await p.click('.pack button.primary');
+  const full = unzipSync(await downloaded('A3L49T2JQ4-print.zip'));
+  assert.ok(full['STL/9x-Bridge-Elemento_ponte_1-3.stl']);
+  assert.ok(full['STL/25x-StackerSmall.stl']);
+  assert.ok(full['STL/1x-Spinner-base_element_v30.stl']);
+  assert.match(strFromU8(full['README.txt']), /2 x Volcano NO STL/);
   assert.deepEqual(errors, []);
   console.log('Tower download, local override and course ZIP verified', Object.keys(zip).length);
 } finally {

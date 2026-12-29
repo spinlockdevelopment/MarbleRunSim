@@ -5,17 +5,20 @@ import { prototypeSTL } from './print-model';
 import { prototypes } from './print-parts';
 import { DEFAULT_TOWER } from './custom';
 const root = new URL('../../../', import.meta.url).pathname;
-function bundled(id: string) {
-  return new Uint8Array(readFileSync(root + 'frontend/static' + community.get(id)!.file));
+function bundled(id: string, i = 0) {
+  return new Uint8Array(
+    readFileSync(root + 'frontend/static' + community.get(id)!.components[i].file)
+  );
 }
 it('ships valid, credited community files only', () => {
   const notice = readFileSync(root + 'frontend/static/prints/ATTRIBUTION.txt', 'utf8');
-  for (const [id, m] of community) {
-    for (const value of [m.file.slice('/prints/'.length), m.author, m.source, m.terms, m.archive])
-      expect(notice).toContain(value);
-    validateSTL(bundled(id));
-    expect(m.terms).toContain('creativecommons.org');
-  }
+  for (const [id, model] of community)
+    for (const [i, m] of model.components.entries()) {
+      for (const value of [m.file.slice('/prints/'.length), m.author, m.source, m.terms, m.archive])
+        expect(notice).toContain(value);
+      validateSTL(bundled(id, i));
+      expect(m.terms).toContain('creativecommons.org');
+    }
   expect(community.has(DEFAULT_TOWER)).toBe(false);
 });
 function section(b: Uint8Array, z: number) {
@@ -134,4 +137,36 @@ describe('print packs', () => {
     expect(() => validateSTL(file)).toThrow();
     expect(() => validateSTL(new TextEncoder().encode('solid empty\nendsolid'))).toThrow();
   });
+});
+
+it('expands bridge and starter kits, respects opt-ins and counts hardware separately', async () => {
+  const check = checkCourse(
+    {},
+    {
+      code: 'K',
+      title: 'Kits',
+      pieces: 10,
+      parts: { Bridge: 2, Spinner: 1, StackerSmall: 5, Volcano: 1, BernoulliSmallLeft: 1 }
+    }
+  );
+  const plan = (nc = false, starter = false, custom = true) =>
+    printPlan(check, {}, [], custom, nc, starter);
+  const included = (jobs: ReturnType<typeof plan>) =>
+    jobs.filter((j) => j.source === 'community').map((j) => j.id);
+  expect(included(plan())).toEqual(['Bridge']);
+  expect(included(plan(true))).toEqual(['StackerSmall', 'Bridge']);
+  expect(included(plan(true, true, false))).toEqual(['StackerSmall', 'Bridge']);
+  expect(included(plan(true, true))).toEqual(['StackerSmall', 'Bridge', 'Spinner']);
+  const files = unzipSync(
+    await packBytes(check, plan(true, true), async (id, _, i) => bundled(id, i))
+  );
+  expect(Object.keys(files).filter((k) => k.endsWith('.stl'))).toHaveLength(9);
+  validateSTL(files['STL/6x-Bridge-Elemento_ponte_1-3.stl']);
+  validateSTL(files['STL/2x-Bridge-Elemento_aggancio_4.stl']);
+  validateSTL(files['STL/1x-Spinner-base_element_v30.stl']);
+  expect(strFromU8(files['ATTRIBUTION.txt'])).toContain('CC BY-NC-SA 4.0');
+  expect(strFromU8(files['quantities.csv'])).toContain('"6","community"');
+  expect(strFromU8(files['README.txt'])).toContain('noncommercial');
+  const local = printPlan(check, {}, ['Bridge', 'Spinner'], true);
+  expect(local.filter((j) => j.source === 'local')).toHaveLength(2);
 });

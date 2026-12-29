@@ -30,7 +30,13 @@ Open **Print pack** from a course shortage. The ZIP includes one STL per availab
 
 With substitutions enabled, the planner uses available replacement files and the tallest attached tower that fits each unused support and outstanding shortage. If no attached tower fits, it chooses the tallest matching community tower. Loose stackers fill the remaining height. Disable substitutions to print the remaining standard pieces. Owned replacements still count.
 
-Select **Community STLs only** to see parts with downloadable community designs. The catalog includes a dual-turn curve, 73, 133 and 193 mm straight rails, a cannon housing, a single spacer, 2-, 3-, 5- and 10-unit towers, a balcony and a finish rail. Creator photos or reports document physical prints. Check the notes for evidence and revision limits. Test fit a sample on your printer. The 8-unit design is link-only until a print is confirmed.
+Select **Community STLs only** to see parts with downloadable community designs. The catalog includes a dual-turn curve, 73, 133 and 193 mm straight rails, a cannon housing, a flex bridge, full and half spacers, an optional magnetic six-ball starter, 2-, 3-, 5- and 10-unit towers, a balcony and a finish rail. Creator photos or reports document physical prints. Check the notes for evidence and revision limits. Test fit a sample on your printer. The 8-unit design is link-only until a print is confirmed.
+
+The flex bridge kit includes a base, ring, three links and one end hook per bridge. Check deployment and support clearance before printing multiples. The catalog downloads the kit as a ZIP. Course packs multiply each component by the number of bridges missing.
+
+For personal use, select **Include noncommercial models** in the course pack to include the 5 mm spacer. Its original file has two tiny seams along the tab edges. Check your slicer preview. With substitutions enabled, you can also select the magnetic six-ball starter in place of a Spinner. This kit includes the matching six-exit base and the creator’s demonstrated 8×3 mm magnet version. It releases six balls simultaneously. Check that timing works for your course. Keep loose magnets away from children.
+
+The half spacer and both starter designs are noncommercial assets. Preserve their separate licenses. Exclude the `5575872`, `4328999` and `4237515` model directories from any commercial distribution. The course pack options only control ZIP contents.
 
 In **Pieces**, expand **What unlocks the most courses?** to rank shortages for your saved collection. **Unlocks** counts courses missing just that type. **Copies** is the largest quantity needed for any of those courses, assuming you reuse the pieces between builds. **Missing in** includes courses with other shortages. Select a row to preview the courses and available STL. Hardware still counts toward a complete piece.
 
