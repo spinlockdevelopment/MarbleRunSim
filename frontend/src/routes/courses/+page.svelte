@@ -105,7 +105,10 @@
 
   onMount(async () => {
     const inv = loadInventory();
-    if (Object.keys(inv.sets).length === 0 && Object.keys(inv.corrections).length === 0) return;
+    if (Object.keys(inv.sets).length === 0) {
+      have = totalParts(inv, {});
+      return;
+    }
     try {
       const sets = (await (await fetch('/api/set/list')).json()) as Record<
         string,
@@ -208,10 +211,11 @@
           </button>
         {/each}
       </div>
-    {:else}
-      <p class="note">
-        <a href={localPath('/build', lang)}>{m.courses.countBoxes}</a>{m.courses.toFilter}
-      </p>
+      {#if !Object.keys(have).length}
+        <p class="note">
+          <a href={localPath('/build', lang)}>{m.courses.countBoxes}</a>{m.courses.toFilter}
+        </p>
+      {/if}
     {/if}
     <details bind:open={filtersOpen}>
       <summary class="filters-toggle">

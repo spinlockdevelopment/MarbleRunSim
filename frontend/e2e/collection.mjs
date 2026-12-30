@@ -25,6 +25,11 @@ try {
   const fits = async () =>
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), p.url());
   await p.setViewport({ width: 390, height: 844 });
+  await open('/courses');
+  await p.waitForSelector('.shortage');
+  assert.equal(await p.$$eval('.choices button', (buttons) => buttons.length), 4);
+  await p.waitForSelector('.card a[href$="#print-pack"]');
+  await fits();
   await open('/build');
   await p.select('.boxes select', 'starter_xxl');
   await p.click('.boxes .add-part button');
