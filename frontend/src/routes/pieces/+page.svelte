@@ -21,6 +21,15 @@
         partLabel(row.id, lang).toLowerCase().includes(filter.trim().toLowerCase())
     )
   );
+  import { hardware } from '$lib/print-pack';
+  const printFirst = $derived(
+    ranked
+      .filter(
+        ({ id, unlocks }) =>
+          unlocks > 0 && (community.has(id) || $localModels.includes(id)) && !hardware(id)
+      )
+      .slice(0, 3)
+  );
   let picker: AddPiece;
   const de = $derived(lang === 'de');
   let communityOnly = $state(false);
@@ -91,6 +100,29 @@
 </header>
 
 {#if index && have && Object.keys(have).length && ranked.length}
+  {#if printFirst.length}
+    <section class="print-first">
+      <h2>
+        {de
+          ? 'Drucke diese Teile zuerst, um die meisten Bahnen zu bauen'
+          : 'Print these first to unlock the most courses'}
+      </h2>
+      <ol>
+        {#each printFirst as row (row.id)}
+          <li data-part={row.id}>
+            {row.copies} × {partLabel(row.id, lang)} — {row.unlocks}
+            {de
+              ? row.unlocks === 1
+                ? 'Bahn'
+                : 'Bahnen'
+              : row.unlocks === 1
+                ? 'course'
+                : 'courses'}
+          </li>
+        {/each}
+      </ol>
+    </section>
+  {/if}
   <details class="priorities">
     <summary>
       {de ? 'Was dir am meisten bringt' : 'What unlocks the most courses?'} · {index.courses.length}
@@ -186,6 +218,11 @@
 {/each}
 
 <style>
+  .print-first ol {
+    list-style: decimal;
+    padding-left: 1.5rem;
+  }
+  .print-first,
   .priorities {
     margin-top: 1rem;
     background: white;

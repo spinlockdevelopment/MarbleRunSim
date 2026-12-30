@@ -97,6 +97,15 @@ try {
   );
   await p.goto(origin + '/pieces');
   await p.waitForSelector('.priorities');
+  await p.waitForSelector('.print-first [data-part="Stacker"]');
+  const suggestions = await p.$$eval('.print-first li', (items) =>
+    items.map((item) => Number(item.textContent.split('—')[1].trim().split(/\s/)[0]))
+  );
+  assert.ok(suggestions.length <= 3 && suggestions.every((n) => n > 0));
+  assert.deepEqual(
+    suggestions,
+    [...suggestions].sort((a, b) => b - a)
+  );
   await p.click('.priorities summary');
   await fits();
   await p.click('.priorities [data-part="Stacker"] button');
